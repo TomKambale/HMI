@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+media/
+staticfiles/
+.pytest_cache/
+.coverage
+htmlcov/
+.claude/settings.local.json
