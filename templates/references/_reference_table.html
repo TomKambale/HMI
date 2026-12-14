@@ -1,0 +1,13 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Reference</th><th scope="col">Kind</th><th scope="col">Publisher</th><th scope="col">Concepts</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td>{% if item.url %}<a href="{{ item.url }}" rel="noopener noreferrer" target="_blank">{{ item }}</a>{% else %}{{ item }}{% endif %}{% if item.notes %}<div class="small text-body-secondary">{{ item.notes|truncatechars:160 }}</div>{% endif %}</td>
+      <td>{{ item.get_kind_display }}</td><td>{{ item.publisher }}</td>
+      <td>{% for concept in item.concepts.all %}<a href="{{ concept.get_absolute_url }}">{{ concept }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td>{% url "references:reference_update" item.pk as edit_url %}{% url "references:reference_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

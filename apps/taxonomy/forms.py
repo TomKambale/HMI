@@ -1,12 +1,15 @@
 from django import forms
 
-from apps.core.forms import BootstrapFormMixin, NamedModelForm
+from apps.core.forms import AliasFormMixin, BootstrapFormMixin, NamedModelForm
 from apps.core.text import normalise
 
 from .models import Category, CategoryAlias, Tag, TermSynonym, VehicleType
 
 
-class CategoryForm(NamedModelForm):
+class CategoryForm(AliasFormMixin, NamedModelForm):
+    alias_model = CategoryAlias
+    alias_owner = "category"
+
     aliases = forms.CharField(
         label="Other names",
         required=False,
@@ -18,48 +21,6 @@ class CategoryForm(NamedModelForm):
         model = Category
         fields = ["name", "description", "aliases", "sort_order", "is_active"]
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.instance.pk:
-            self.initial["aliases"] = "\n".join(a.name for a in self.instance.aliases.all())
-
-    def clean_name(self):
-        name = super().clean_name()
-        taken = CategoryAlias.objects.filter(normalised_name=normalise(name))
-        if alias := taken.exclude(category=self.instance.pk).select_related("category").first():
-            raise forms.ValidationError(f"This is already another name for “{alias.category}”.")
-        return name
-
-    def clean_aliases(self):
-        """Return the cleaned names, one per line, without repeats."""
-        names = {}
-        for line in self.cleaned_data["aliases"].splitlines():
-            if key := normalise(line):
-                names.setdefault(key, line.strip())
-        if too_long := next((n for n in names.values() if len(n) > 120), None):
-            raise forms.ValidationError(f"“{too_long[:40]}…” is longer than 120 characters.")
-        other_aliases = CategoryAlias.objects.exclude(category=self.instance.pk)
-        if alias := other_aliases.filter(normalised_name__in=names).first():
-            raise forms.ValidationError(f"“{alias}” is already used by “{alias.category}”.")
-        others = Category.objects.exclude(pk=self.instance.pk)
-        if category := others.filter(normalised_name__in=names).first():
-            raise forms.ValidationError(f"“{category}” is already a category.")
-        return "\n".join(names.values())
-
-    def _save_m2m(self):
-        super()._save_m2m()
-        wanted = {normalise(n): n for n in self.cleaned_data["aliases"].splitlines()}
-        wanted.pop(normalise(self.instance.name), None)
-        existing = {a.normalised_name: a for a in self.instance.aliases.all()}
-        for key, alias in existing.items():
-            if key not in wanted:
-                alias.delete()
-        for key, name in wanted.items():
-            alias = existing.get(key) or CategoryAlias(category=self.instance)
-            if alias.name != name:
-                alias.name = name
-                alias.save()
 
 
 class VehicleTypeForm(NamedModelForm):

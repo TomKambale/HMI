@@ -1,0 +1,7 @@
+{% extends "core/record_list.html" %}
+{% block actions %}
+  {% if perms.assets.change_asset %}<a class="btn btn-outline-primary" href="{% url 'assets:review' %}"><i class="bi bi-check2-square" aria-hidden="true"></i> Review</a>{% endif %}
+  {% if import_url %}<a class="btn btn-outline-primary" href="{{ import_url }}"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Update from Excel</a>{% endif %}
+  {% if can_add %}<a class="btn btn-primary" href="{% url 'assets:upload' %}"><i class="bi bi-cloud-upload" aria-hidden="true"></i> Upload icons</a>{% endif %}
+{% endblock %}
+{% block results %}{% include "assets/_asset_results.html" %}{% endblock %}

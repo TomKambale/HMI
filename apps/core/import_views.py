@@ -38,7 +38,8 @@ class ImportMixin(RecordMixin):
     spec = None
 
     def get_permission_required(self):
-        return [self.permission_name("add"), self.permission_name("change")]
+        actions = ["change"] if self.spec.update_only else ["add", "change"]
+        return [self.permission_name(action) for action in actions]
 
 
 class RecordImportView(ImportMixin, FormView):
@@ -52,9 +53,15 @@ class RecordImportView(ImportMixin, FormView):
             **kwargs, spec=self.spec, template_url=reverse(self.url_name("template"))
         )
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.spec.update_only:
+            del form.fields["update_existing"]  # it can't do anything else
+        return form
+
     def form_valid(self, form):
         upload = form.cleaned_data["file"]
-        update_existing = form.cleaned_data["update_existing"]
+        update_existing = form.cleaned_data.get("update_existing", True)
         try:
             rows, ignored = bulk_import.read_file(self.spec, upload)
         except SpreadsheetError as error:

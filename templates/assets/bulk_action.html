@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <h1 class="h3">{{ title }}</h1>
+  <p>This affects <strong>{{ total }}</strong> {% if total == 1 %}icon{% else %}icons{% endif %}.{% if action == "delete" %} Their files are deleted too, and this can't be undone.{% elif action == "edit" %} Empty fields leave them as they are.{% elif action == "concepts" %} Icons that already have a concept are left alone. If a concept with the same name exists, it is used. Nothing is approved.{% elif action == "approved" %} Icons without a concept are skipped.{% elif action == "verify" %} You are confirming that the recorded licence covers each of them.{% endif %}</p>
+  <div class="d-flex flex-wrap gap-2 mb-3">{% for asset in sample %}<span class="table-thumb" title="{{ asset }}">{% include "assets/_thumbnail.html" %}</span>{% endfor %}{% if total > 24 %}<span class="align-self-center text-body-secondary">and {{ total|add:"-24" }} more</span>{% endif %}</div>
+  <form method="post" action="{% url 'assets:bulk' %}" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="confirm" value="1"><input type="hidden" name="query" value="{{ query }}">
+    {% if everything %}<input type="hidden" name="everything" value="1">{% else %}{% for id in ids %}<input type="hidden" name="ids" value="{{ id }}">{% endfor %}{% endif %}
+    {% if form %}{% include "components/form_fields.html" %}{% endif %}
+    <button class="btn {% if action == 'delete' or action == 'rejected' %}btn-danger{% else %}btn-primary{% endif %}" data-busy="Working…">{{ button }}</button>
+    <a class="btn btn-outline-secondary" href="{{ back }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

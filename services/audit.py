@@ -1,5 +1,6 @@
 """The only place audit records are written."""
 
+from django import forms
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 
@@ -9,7 +10,20 @@ Action = AuditLog.Action
 
 
 def record(actor, action, obj, changes=None):
-    return AuditLog.objects.create(
+    entry = _entry(actor, action, obj, changes)
+    entry.save()
+    return entry
+
+
+def record_many(actor, action, objects, changes=None):
+    """The same entry for many records, in one query."""
+    AuditLog.objects.bulk_create(
+        [_entry(actor, action, obj, changes) for obj in objects], batch_size=1000
+    )
+
+
+def _entry(actor, action, obj, changes):
+    return AuditLog(
         actor=actor,
         actor_name=actor.get_username(),
         action=action,
@@ -35,6 +49,8 @@ def _display(form, name, value):
     field = form.fields[name]
     if value is None or value == "":
         return None
+    if isinstance(field, forms.ModelMultipleChoiceField):
+        return "; ".join(str(item) for item in value) or None
     if hasattr(field, "queryset") and not isinstance(value, models.Model):
         return str(field.queryset.filter(pk=value).first() or value)
     if hasattr(field, "choices") and not isinstance(value, models.Model):

@@ -27,6 +27,8 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.taxonomy",
     "apps.licensing",
+    "apps.assets",
+    "apps.references",
 ]
 
 MIDDLEWARE = [

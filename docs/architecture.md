@@ -31,9 +31,40 @@ data, so the result can differ if someone made changes in between.
 | `core` | Dashboard, audit log, shared base models, forms and views |
 | `accounts` | Custom user model, login, user management |
 | `taxonomy` | Category and its aliases, VehicleType, Tag, TermSynonym |
-| `licensing` | Licence, AssetSource |
+| `licensing` | Licence, AssetSource, AssetLicence |
+| `assets` | IconConcept and its aliases, AssetVariant (shown as "design"), Asset, ApprovalRecord, ImportJob, ImportTask, ImportItem |
+| `references` | OEMReference: citations only, never the documents or their artwork |
 
 Each later phase adds the apps it needs.
+
+## The icon library
+
+A **concept** is what a symbol means, a **design** is one drawing of it, and an **asset** is one file.
+An asset has no design until a person says what it shows, and the database refuses to approve it
+before that. Changing what an approved asset shows sends it back to review.
+
+### Uploading
+
+`services/asset_import/` handles files. `formats.py` has a registry of formats, so supporting another
+one means adding a handler there.
+
+- The format is decided by the content, never by the file name.
+- Files are stored under their SHA-256, so the same file can't be stored twice or overwritten.
+- Each SVG is kept exactly as it arrived, next to a cleaned copy built from a list of allowed elements
+  and attributes. Only the cleaned copy is ever displayed. The original is download-only.
+- The browser sends files in small batches. ZIP and details files become tasks that run a few seconds
+  per request and remember their position, so no background worker is needed. A ZIP is deleted once
+  it has been unpacked.
+
+In a load test on a development machine, 6,952 SVG files in one ZIP took about three minutes. With
+those in the library, pages and searches took under a second and a full Excel export about four.
+
+### Licences
+
+Two separate checks are needed: the licence's terms are recorded correctly, and the licence covers
+this icon. `services/licensing.py` then decides whether an asset is cleared for internal use,
+production dashboards or redistribution. Unknown permissions never count as yes, and OEM references
+are cleared for internal use at most. Approval and licensing are independent.
 
 ## Data rules
 
@@ -53,6 +84,10 @@ Each later phase adds the apps it needs.
 - Every page needs a login unless it is explicitly marked public; only the login page is.
 - The content security policy allows local files only, with no inline scripts or styles. Put
   JavaScript in `static/js/` and CSS in `static/css/`, not in templates.
+- Uploaded files are served through a permission check, with a policy that blocks scripts. There is no
+  public media URL, and the web server must not expose `media/`.
+- Before going live: limit login attempts, and allow request bodies of at least 200 MB on the web
+  server so large ZIPs get through.
 - HTMX's page cache is off, so pages don't stay in browser storage after logout.
 
 ## Frontend files
@@ -73,5 +108,7 @@ source-map references were removed.
 | `/` | Dashboard |
 | `/accounts/` | Login, own password, users |
 | `/taxonomy/` | Categories, vehicle types, tags, synonyms |
+| `/library/` | Icons, uploads, imports, concepts, designs |
+| `/references/` | Citations |
 | `/licensing/` | Licences and sources |
 | `/audit/` | Audit log |

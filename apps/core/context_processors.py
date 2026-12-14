@@ -16,6 +16,22 @@ class NavItem:
 NAVIGATION = [
     ("", [NavItem("Dashboard", "speedometer2", "core:dashboard")]),
     (
+        "Library",
+        [
+            NavItem("Assets", "images", "assets:asset_list", "assets.view_asset"),
+            NavItem("Upload", "cloud-upload", "assets:upload", "assets.add_asset"),
+            NavItem("Imports", "inboxes", "assets:importjob_list", "assets.view_importjob"),
+            NavItem("Concepts", "lightbulb", "assets:concept_list", "assets.view_iconconcept"),
+            NavItem("Designs", "palette", "assets:variant_list", "assets.view_assetvariant"),
+            NavItem(
+                "References",
+                "journal-text",
+                "references:reference_list",
+                "references.view_oemreference",
+            ),
+        ],
+    ),
+    (
         "Taxonomy",
         [
             NavItem("Categories", "folder", "taxonomy:category_list", "taxonomy.view_category"),

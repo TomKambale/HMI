@@ -1,0 +1,1 @@
+{% if not asset.licence_link %}<span class="badge text-bg-secondary">No licence</span>{% elif asset.licence_link.is_verified %}<span class="badge text-bg-success">Licence verified</span>{% else %}<span class="badge text-bg-warning">Licence unverified</span>{% endif %}

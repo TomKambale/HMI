@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ asset }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ list_url }}">Assets</a></li><li class="breadcrumb-item active" aria-current="page">{{ asset }}</li></ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{{ asset }} <span class="fs-6 align-middle">{% include "assets/_status_badge.html" %} {% include "assets/_licence_badge.html" %}</span></h1>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'assets:asset_original' asset.pk %}"><i class="bi bi-download" aria-hidden="true"></i> Original</a>
+    {% if can_change %}<a class="btn btn-primary" href="{% url 'assets:asset_update' asset.pk %}">Edit</a>{% endif %}
+    {% if can_delete %}<a class="btn btn-outline-danger" href="{% url 'assets:asset_delete' asset.pk %}" hx-get="{% url 'assets:asset_delete' asset.pk %}" hx-target="#modal-content">Delete</a>{% endif %}
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-5">{% include "assets/_large_preview.html" %}{% include "assets/_file_facts.html" %}</div>
+  <div class="col-lg-7">
+    {% if perms.assets.review_asset or perms.licensing.verify_assetlicence %}
+    <form method="post" action="{% url 'assets:bulk' %}" class="d-flex flex-wrap gap-2 mb-3">
+      {% csrf_token %}<input type="hidden" name="ids" value="{{ asset.pk }}">
+      {% if perms.assets.review_asset %}
+        {% if asset.status != "approved" %}<button class="btn btn-success" name="action" value="approved"{% if not asset.variant %} disabled{% endif %}>Approve</button>{% endif %}
+        {% if asset.status != "rejected" %}<button class="btn btn-outline-danger" name="action" value="rejected">Reject</button>{% endif %}
+        {% if asset.status != "pending" %}<button class="btn btn-outline-secondary" name="action" value="pending">Return to review</button>{% endif %}
+      {% endif %}
+      {% if perms.licensing.verify_assetlicence and asset.licence_link and asset.licence_link.verification_status != "verified" %}<button class="btn btn-outline-success" name="action" value="verify"{% if not asset.licence_link.licence.is_verified %} disabled{% endif %}>Verify licence</button>{% endif %}
+    </form>
+    {% if not asset.variant %}<p class="small text-body-secondary">Choose a concept before approving it.</p>{% endif %}
+    {% endif %}
+    <dl class="row">
+      <dt class="col-sm-4">Concept</dt><dd class="col-sm-8">{% if asset.variant %}<a href="{{ asset.concept.get_absolute_url }}">{{ asset.concept }}</a> · {{ asset.variant.name }}{% else %}Not decided{% endif %}</dd>
+      <dt class="col-sm-4">Category</dt><dd class="col-sm-8">{{ asset.concept.category|default:"Set by the concept" }}</dd>
+      <dt class="col-sm-4">Function</dt><dd class="col-sm-8">{{ asset.concept.function|default:"Not recorded" }}</dd>
+      <dt class="col-sm-4">Vehicle types</dt><dd class="col-sm-8">{% for type in asset.vehicle_types.all %}{{ type }}{% if not forloop.last %}, {% endif %}{% empty %}Not specific{% endfor %}</dd>
+      <dt class="col-sm-4">Tags</dt><dd class="col-sm-8">{% for tag in asset.tags.all %}<span class="badge text-bg-light border">{{ tag }}</span> {% empty %}None{% endfor %}</dd>
+      <dt class="col-sm-4">Description</dt><dd class="col-sm-8">{{ asset.description|linebreaksbr|default:"None" }}</dd>
+      <dt class="col-sm-4">Notes</dt><dd class="col-sm-8">{{ asset.notes|linebreaksbr|default:"None" }}</dd>
+      <dt class="col-sm-4">Uploaded</dt><dd class="col-sm-8">{{ asset.created_at|date:"j M Y, H:i" }}{% if asset.uploaded_by %} by {{ asset.uploaded_by }}{% endif %}</dd>
+    </dl>
+    <h2 class="h5">Licence and source</h2>
+    <dl class="row">
+      <dt class="col-sm-4">Source</dt><dd class="col-sm-8">{% if asset.source %}{{ asset.source }} ({{ asset.source.get_source_type_display }}){% if asset.source.url %}<div><a href="{{ asset.source.url }}" rel="noopener noreferrer" target="_blank">{{ asset.source.url }}</a></div>{% endif %}{% else %}Not recorded{% endif %}</dd>
+      <dt class="col-sm-4">Licence</dt><dd class="col-sm-8">{% if asset.licence_link %}<a href="{% url 'licensing:licence_detail' asset.licence_link.licence.pk %}">{{ asset.licence_link.licence }}</a>{% if asset.licence_link.evidence %}<div class="small">{{ asset.licence_link.evidence|linebreaksbr }}</div>{% endif %}{% if asset.licence_link.verified_at %}<div class="small text-body-secondary">Checked {{ asset.licence_link.verified_at|date:"j M Y" }} by {{ asset.licence_link.verified_by }}</div>{% endif %}{% else %}Not recorded{% endif %}</dd>
+      {% for use, reason in uses %}<dt class="col-sm-4">{{ use }}</dt><dd class="col-sm-8">{% if reason %}<span class="badge text-bg-warning">Not cleared</span> <span class="small">{{ reason }}</span>{% else %}<span class="badge text-bg-success">Cleared</span>{% endif %}</dd>{% endfor %}
+      {% if asset.licence_link.licence.attribution_required == "yes" %}<dt class="col-sm-4">Attribution</dt><dd class="col-sm-8">{{ asset.licence_link.licence.attribution_text|default:"Required. The wording isn't recorded." }}</dd>{% endif %}
+    </dl>
+    <h2 class="h5">Review history</h2>
+    <ul class="list-group">
+      {% for record in history %}<li class="list-group-item d-flex justify-content-between gap-3"><span>{% if record.status == "pending" %}Returned to review{% else %}{{ record.get_status_display }}{% endif %} by {{ record.decided_by_name }}{% if record.comment %}: {{ record.comment }}{% endif %}</span><span class="small text-body-secondary text-nowrap">{{ record.created_at|date:"j M Y, H:i" }}</span></li>{% empty %}<li class="list-group-item text-body-secondary">Not reviewed yet.</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

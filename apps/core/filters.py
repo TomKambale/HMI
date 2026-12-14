@@ -22,9 +22,19 @@ def date_field(label):
 
 class RecordFilter(BootstrapFormMixin, forms.Form):
     lookups = {}  # field name: ORM lookup; defaults to the field name itself
+    # Optional: value: (label, order_by fields). The first is the default.
+    sorts = {}
+    display_only = ("sort", "view")  # change how rows are shown, not which
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.sorts:
+            self.fields["sort"] = forms.ChoiceField(
+                label="Sort by",
+                choices=[(value, label) for value, (label, _) in self.sorts.items()],
+                required=False,
+                widget=forms.Select(attrs={"class": "form-select"}),
+            )
         for field in self.fields.values():
             is_select = isinstance(field.widget, forms.Select)
             field.widget.attrs["class"] += " form-select-sm" if is_select else " form-control-sm"
@@ -37,11 +47,16 @@ class RecordFilter(BootstrapFormMixin, forms.Form):
 
     @property
     def is_filtering(self):
-        return bool(self.active)
+        return bool(self.active.keys() - set(self.display_only))
 
     def apply(self, queryset):
-        for name, value in self.active.items():
-            queryset = self.apply_one(queryset, name, value)
+        active = self.active
+        for name, value in active.items():
+            if name not in self.display_only:
+                queryset = self.apply_one(queryset, name, value)
+        if self.sorts:
+            _, order = self.sorts.get(active.get("sort"), next(iter(self.sorts.values())))
+            queryset = queryset.order_by(*order)
         return queryset
 
     def apply_one(self, queryset, name, value):

@@ -1,0 +1,9 @@
+<dl class="row small mb-0">
+  <dt class="col-5">File</dt><dd class="col-7 text-break">{{ asset.original_name }}</dd>
+  <dt class="col-5">Format</dt><dd class="col-7">{{ asset.get_format_display }}, {{ asset.size|filesizeformat }}</dd>
+  {% if asset.dimensions %}<dt class="col-5">Dimensions</dt><dd class="col-7">{{ asset.dimensions }}</dd>{% endif %}
+  {% if asset.view_box %}<dt class="col-5">viewBox</dt><dd class="col-7">{{ asset.view_box }}</dd>{% endif %}
+  {% if asset.details.colours or asset.details.uses_current_colour %}<dt class="col-5">Colours</dt><dd class="col-7">{{ asset.details.colours|join:", " }}{% if asset.details.uses_current_colour %}{% if asset.details.colours %}, {% endif %}inherits text colour{% endif %}</dd>{% endif %}
+  {% if asset.details.stroke_widths %}<dt class="col-5">Stroke widths</dt><dd class="col-7">{{ asset.details.stroke_widths|join:", " }}</dd>{% endif %}
+  {% if asset.format != "svg" %}<dt class="col-5">Transparency</dt><dd class="col-7">{{ asset.has_transparency|yesno:"Yes,No,Unknown" }}</dd>{% endif %}
+</dl>

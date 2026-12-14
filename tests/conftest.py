@@ -5,6 +5,13 @@ from services.roles import ADMIN, EDITOR, VIEWER
 from tests.factories import UserFactory
 
 
+@pytest.fixture(autouse=True)
+def media(settings, tmp_path):
+    """Tests store files in their own folder, never in the real library."""
+    settings.MEDIA_ROOT = tmp_path / "media"
+    return settings.MEDIA_ROOT
+
+
 @pytest.fixture
 def admin(db):
     return UserFactory(username="ada", role=ADMIN)

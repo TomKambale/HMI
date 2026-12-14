@@ -6,11 +6,13 @@ from django.contrib.auth.models import Group
 from django.urls import URLPattern, get_resolver, reverse
 
 from apps.accounts.models import User
+from apps.assets.models import Asset, AssetVariant, IconConcept, ImportJob
 from apps.core.views import RecordListView
 from apps.licensing.models import AssetSource
+from apps.references.models import OEMReference
 from apps.taxonomy.models import Category, Tag, TermSynonym, VehicleType
 from services.roles import ROLE_PERMISSIONS
-from tests.factories import PASSWORD, LicenceFactory, UserFactory
+from tests.factories import PASSWORD, AssetFactory, LicenceFactory, UserFactory, VariantFactory
 
 PUBLIC = {"accounts:login"}
 
@@ -45,6 +47,12 @@ def pk_for(db, admin):
         "licence": licence.pk,
         "source": source.pk,
         "user": target.pk,
+        "concept": (variant := VariantFactory()).concept_id,
+        "variant": variant.pk,
+        "asset": AssetFactory(variant=variant).pk,
+        "importjob": (job := ImportJob.objects.create(created_by=admin)).pk,
+        "importitem": job.pk,
+        "reference": OEMReference.objects.first().pk,
     }
 
 
@@ -58,10 +66,40 @@ TAXONOMY_READ = [
     for stem in ("category", "vehicletype", "tag", "termsynonym")
     for action in ("list", "export")
 ]
-LICENSING_READ = ["licensing:licence_list", "licensing:licence_detail", "licensing:source_list"]
-LICENSING_EDIT = [f"licensing:{s}_{a}" for s in ("licence", "source") for a in ("create", "update")]
-LICENSING_DELETE = ["licensing:licence_delete", "licensing:source_delete"]
-ADMIN_ONLY = [
+VIEWER_PAGES = [
+    *TAXONOMY_READ,
+    "licensing:licence_list",
+    "licensing:licence_detail",
+    "licensing:source_list",
+    "assets:asset_list",
+    "assets:asset_detail",
+    "assets:asset_export",
+    "assets:concept_list",
+    "assets:concept_detail",
+    "assets:concept_export",
+    "assets:variant_list",
+    "assets:importjob_list",
+    "assets:importitem_list",
+    "references:reference_list",
+]
+EDITOR_PAGES = [
+    *(f"licensing:{s}_{a}" for s in ("licence", "source") for a in ("create", "update")),
+    *(f"assets:{s}_{a}" for s in ("concept", "variant") for a in ("create", "update")),
+    *(f"assets:{s}_{a}" for s in ("concept", "asset") for a in ("import", "template")),
+    "assets:asset_update",
+    "assets:upload",
+    "references:reference_create",
+    "references:reference_update",
+]
+ADMIN_PAGES = [
+    *TAXONOMY_WRITE,
+    "licensing:licence_delete",
+    "licensing:source_delete",
+    "assets:asset_delete",
+    "assets:concept_delete",
+    "assets:variant_delete",
+    "assets:importjob_delete",
+    "references:reference_delete",
     "accounts:user_list",
     "accounts:user_create",
     "accounts:user_update",
@@ -73,38 +111,60 @@ ADMIN_ONLY = [
 
 def status(client, name, pk_for):
     stem, _, action = name.split(":")[1].partition("_")
-    needs_pk = action in {"update", "delete", "detail", "password"}
+    needs_pk = action in {"update", "delete", "detail", "password"} or stem == "importitem"
     return client.get(reverse(name, args=[pk_for[stem]] if needs_pk else [])).status_code
 
 
 @pytest.mark.parametrize(
     ("role", "allowed"),
     [
-        ("viewer", TAXONOMY_READ + LICENSING_READ),
-        ("editor", TAXONOMY_READ + LICENSING_READ + LICENSING_EDIT),
-        (
-            "admin",
-            TAXONOMY_READ
-            + TAXONOMY_WRITE
-            + LICENSING_READ
-            + LICENSING_EDIT
-            + LICENSING_DELETE
-            + ADMIN_ONLY,
-        ),
+        ("viewer", VIEWER_PAGES),
+        ("editor", VIEWER_PAGES + EDITOR_PAGES),
+        ("admin", VIEWER_PAGES + EDITOR_PAGES + ADMIN_PAGES),
     ],
 )
 def test_role_matrix(client_for, pk_for, role, allowed):
     client = client_for(UserFactory(role=role))
-    pages = (
-        TAXONOMY_READ
-        + TAXONOMY_WRITE
-        + LICENSING_READ
-        + LICENSING_EDIT
-        + LICENSING_DELETE
-        + ADMIN_ONLY
-    )
+    pages = VIEWER_PAGES + EDITOR_PAGES + ADMIN_PAGES
     actual = {name: status(client, name, pk_for) for name in pages}
     assert actual == {name: 200 if name in allowed else 403 for name in pages}
+
+
+def test_every_page_with_a_role_is_in_the_matrix():
+    """Fails when a page is added without deciding who may open it."""
+    elsewhere = {
+        "accounts:login",
+        "accounts:logout",
+        "accounts:password_change",
+        "core:dashboard",
+        "assets:review",  # redirects
+        "assets:bulk",  # the rest are covered in test_assets and test_uploads
+        "assets:asset_thumbnail",
+        "assets:asset_preview",
+        "assets:asset_original",
+        "assets:import_files",
+        "assets:import_work",
+        "licensing:licence_verify",
+        "licensing:licence_unverify",
+    }
+    names = {name for name, _ in all_url_names() if not name.endswith("_confirm")}
+    assert names - elsewhere == {*VIEWER_PAGES, *EDITOR_PAGES, *ADMIN_PAGES}
+
+
+@pytest.mark.parametrize("name", [n for n in ADMIN_PAGES if n.endswith("_delete")])
+def test_admins_can_delete_every_kind_of_record(client_for, admin, pk_for, name):
+    stem = name.split(":")[1].removesuffix("_delete")
+    # A record in use can't be deleted, so remove whatever uses this one first.
+    if stem in {"variant", "concept", "category"}:
+        Asset.objects.all().delete()
+    if stem in {"concept", "category"}:
+        AssetVariant.objects.all().delete()
+    if stem == "category":
+        IconConcept.objects.all().delete()
+    url = reverse(name, args=[pk_for[stem]])
+    client = client_for(admin)
+    assert client.post(url).status_code == 302
+    assert client.get(url).status_code == 404
 
 
 def test_read_only_post_is_refused(client_for, viewer):

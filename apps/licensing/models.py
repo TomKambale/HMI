@@ -132,3 +132,49 @@ class Licence(TimeStampedModel):
     @property
     def is_verified(self):
         return self.verification_status == self.Verification.VERIFIED
+
+
+class AssetLicence(TimeStampedModel):
+    """The licence an asset is under, and whether someone has checked that it really applies."""
+
+    Verification = Licence.Verification
+
+    asset = models.OneToOneField("assets.Asset", on_delete=models.CASCADE)
+    licence = models.ForeignKey(Licence, on_delete=models.PROTECT, related_name="asset_licences")
+    evidence = models.TextField(
+        blank=True, help_text="How you know this licence covers this icon, if not from its source."
+    )
+    verification_status = models.CharField(
+        max_length=20, choices=Verification, default=Verification.UNVERIFIED
+    )
+    verified_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "asset licence"
+        permissions = [("verify_assetlicence", "Can verify an asset's licence")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    verification_status="verified",
+                    verified_at__isnull=False,
+                    verified_by__isnull=False,
+                )
+                | Q(
+                    verification_status="unverified",
+                    verified_at__isnull=True,
+                    verified_by__isnull=True,
+                ),
+                name="assetlicence_verification_complete",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.asset}: {self.licence}"
+
+    @property
+    def is_verified(self):
+        """True only if both this link and the licence's own terms are verified."""
+        return self.verification_status == "verified" and self.licence.is_verified

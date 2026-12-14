@@ -26,8 +26,21 @@ def _perms(app, models, *actions):
 # Admins get every permission in every project app, so new modules are covered automatically.
 EVERYTHING = "everything"
 
-_VIEWER = _perms("taxonomy", _TAXONOMY, "view") | _perms("licensing", _LICENSING, "view")
-_EDITOR = _VIEWER | _perms("licensing", _LICENSING, "add", "change")
+_LIBRARY = ["iconconcept", "assetvariant", "asset", "importjob"]
+
+_VIEWER = (
+    _perms("taxonomy", _TAXONOMY, "view")
+    | _perms("licensing", [*_LICENSING, "assetlicence"], "view")
+    | _perms("assets", [*_LIBRARY, "importitem", "approvalrecord"], "view")
+    | _perms("references", ["oemreference"], "view")
+)
+_EDITOR = (
+    _VIEWER
+    | _perms("licensing", _LICENSING, "add", "change")
+    | _perms("assets", _LIBRARY, "add", "change")
+    | _perms("references", ["oemreference"], "add", "change")
+    | {"assets.review_asset"}
+)
 ROLE_PERMISSIONS = {VIEWER: _VIEWER, EDITOR: _EDITOR, ADMIN: EVERYTHING}
 
 

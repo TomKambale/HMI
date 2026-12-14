@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ asset }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ list_url }}">Assets</a></li><li class="breadcrumb-item"><a href="{{ asset.get_absolute_url }}">{{ asset }}</a></li><li class="breadcrumb-item active" aria-current="page">{% if in_queue %}Review{% else %}Edit{% endif %}</li></ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{{ asset }} <span class="fs-6 align-middle">{% include "assets/_status_badge.html" %}</span></h1>
+  {% if in_queue %}<span class="text-body-secondary">{{ waiting }} awaiting review <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ skip_url }}">Skip</a></span>{% endif %}
+</div>
+<div class="row g-4">
+  <div class="col-lg-5">{% include "assets/_large_preview.html" %}{% include "assets/_file_facts.html" %}</div>
+  <div class="col-lg-7">
+    {% if suggestions %}
+    <div class="mb-3">
+      <div class="small text-body-secondary mb-1">Possible concepts, judging by the name only:</div>
+      <div class="d-flex flex-wrap gap-2">{% for suggestion in suggestions %}<button type="button" class="btn btn-sm btn-outline-primary" data-fill="#id_concept" data-value="{{ suggestion.concept.pk }}">{{ suggestion.concept }} <span class="small">({{ suggestion.reason|lower }})</span></button>{% endfor %}</div>
+    </div>
+    {% elif not asset.variant %}<p class="small text-body-secondary">No concept has a similar name.{% if perms.assets.add_iconconcept %} <a href="{% url 'assets:concept_create' %}">Create one</a>.{% endif %}</p>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "components/form_fields.html" %}
+      <div class="d-flex flex-wrap gap-2">
+        {% if perms.assets.review_asset and asset.status != "approved" %}<button class="btn btn-success" name="decision" value="approved">Save and approve</button>{% endif %}
+        <button class="btn btn-primary">Save</button>
+        {% if perms.assets.review_asset and in_queue %}<button class="btn btn-outline-danger" name="decision" value="rejected">Save and reject</button>{% endif %}
+        <a class="btn btn-outline-secondary" href="{{ asset.get_absolute_url }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

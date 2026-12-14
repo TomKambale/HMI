@@ -1,12 +1,24 @@
-"""Live figures for the dashboard. Later phases add assets, projects and packages."""
+"""Live figures for the dashboard. Later phases add projects and packages."""
 
+from django.db.models import Count
+
+from apps.assets.models import Asset, IconConcept, ImportJob
 from apps.core.models import AuditLog
 from apps.licensing.models import AssetSource, Licence
 from apps.taxonomy.models import Category, Tag, TermSynonym, VehicleType
 
+from . import licensing
+
 
 def summary(user):
     stats = [
+        ("Assets", "images", "assets:asset_list", Asset.objects.all()),
+        (
+            "Concepts",
+            "lightbulb",
+            "assets:concept_list",
+            IconConcept.objects.filter(is_active=True),
+        ),
         ("Categories", "folder", "taxonomy:category_list", Category.objects.filter(is_active=True)),
         (
             "Vehicle types",
@@ -30,6 +42,20 @@ def summary(user):
         if user.has_perm(f"{queryset.model._meta.app_label}.view_{queryset.model._meta.model_name}")
     ]
     context = {"stats": visible}
+    if user.has_perm("assets.view_asset"):
+        by_status = dict(Asset.objects.order_by().values_list("status").annotate(Count("pk")))
+        context["asset_stats"] = [
+            ("Awaiting review", by_status.get("pending", 0), "status=pending"),
+            ("Approved", by_status.get("approved", 0), "status=approved"),
+            (
+                "Licence not verified",
+                Asset.objects.exclude(licensing.cleared_for(licensing.Use.INTERNAL)).count(),
+                "licence_status=not_verified",
+            ),
+        ]
+        context["recent_assets"] = Asset.objects.all()[:8]
+    if user.has_perm("assets.view_importjob"):
+        context["unfinished_imports"] = ImportJob.objects.filter(status="open")[:5]
     if user.has_perm("licensing.view_licence"):
         context["unverified_licences"] = Licence.objects.exclude(
             verification_status=Licence.Verification.VERIFIED

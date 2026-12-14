@@ -67,6 +67,9 @@ class AuditLog(models.Model):
         VERIFY = "verify", "Verified"
         UNVERIFY = "unverify", "Verification removed"
         PASSWORD = "password", "Password set"
+        APPROVE = "approve", "Approved"
+        REJECT = "reject", "Rejected"
+        REOPEN = "reopen", "Returned to review"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"

@@ -1,0 +1,15 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Concept</th><th scope="col">Category</th><th scope="col">Vehicle types</th><th scope="col">Icons</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td><a href="{{ item.get_absolute_url }}">{{ item.name }}</a>{% if item.function %}<div class="small text-body-secondary">{{ item.function }}</div>{% endif %}{% for alias in item.aliases.all %}<span class="badge text-bg-light border">{{ alias }}</span> {% endfor %}</td>
+      <td>{{ item.category }}</td>
+      <td>{% for type in item.vehicle_types.all %}{{ type }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-body-secondary">Any</span>{% endfor %}</td>
+      <td class="text-nowrap">{{ item.asset_count }}{% if item.asset_count %} <span class="small text-body-secondary">({{ item.approved_count }} approved)</span>{% endif %}</td>
+      <td>{% include "components/active_badge.html" with active=item.is_active %}</td>
+      <td>{% url "assets:concept_update" item.pk as edit_url %}{% url "assets:concept_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item.name %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

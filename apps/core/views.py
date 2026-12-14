@@ -3,6 +3,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db.models import ProtectedError, Q
+from django.forms import Form
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.utils.cache import patch_vary_headers
@@ -42,8 +43,11 @@ class RecordMixin(PermissionRequiredMixin):
     def url_name(self, action):
         return f"{self.namespace}:{self.url_stem}_{action}"
 
-    def get_success_url(self):
+    def get_list_url(self):
         return reverse(self.url_name("list"))
+
+    def get_success_url(self):
+        return self.get_list_url()
 
     def get_context_data(self, **kwargs):
         user = self.request.user
@@ -51,7 +55,7 @@ class RecordMixin(PermissionRequiredMixin):
             **kwargs,
             label=self.model._meta.verbose_name,
             label_plural=self.model._meta.verbose_name_plural,
-            list_url=reverse(self.url_name("list")),
+            list_url=self.get_list_url(),
             can_add=user.has_perm(self.permission_name("add")),
             can_change=user.has_perm(self.permission_name("change")),
             can_delete=user.has_perm(self.permission_name("delete")),
@@ -75,13 +79,19 @@ class RecordListView(RecordMixin, ListView):
     paginate_by = 25
     has_create = True
 
+    def get_ordering(self):
+        # Said explicitly because Django ignores a model's default once rows are counted.
+        return self.model._meta.ordering
+
     def get_queryset(self):
         queryset = super().get_queryset()
-        if self.query:
+        # Every word must appear somewhere, not necessarily in the same field. Subqueries keep
+        # one row per record even when a word matches several tags or other names.
+        for word in self.query.split()[:10]:
             condition = Q()
             for field in self.search_fields:
-                condition |= Q(**{f"{field}__icontains": self.query})
-            queryset = queryset.filter(condition).distinct()
+                condition |= Q(**{f"{field}__icontains": word})
+            queryset = queryset.filter(pk__in=self.model.objects.filter(condition).values("pk"))
         return self.filter_form.apply(queryset)
 
     @cached_property
@@ -104,7 +114,7 @@ class RecordListView(RecordMixin, ListView):
         context.update(filter_form=self.filter_form, filtering=self.filter_form.is_filtering)
         if self.import_spec:
             context["export_url"] = reverse(self.url_name("export"))
-            if context["can_add"] and context["can_change"]:
+            if context["can_change"] and (context["can_add"] or self.import_spec.update_only):
                 context["import_url"] = reverse(self.url_name("import"))
         if self.has_create and context["can_add"]:
             context["create_url"] = reverse(self.url_name("create"))
@@ -143,6 +153,10 @@ class RecordDeleteView(RecordMixin, DeleteView):
     """Confirmation in a modal for HTMX, or on its own page without JavaScript."""
 
     action = "delete"
+
+    def get_form_class(self):
+        # Confirming needs no fields, even if the record's views share a form_class.
+        return Form
 
     def get_template_names(self):
         if self.request.htmx:

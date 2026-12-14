@@ -1,0 +1,8 @@
+<div class="mb-2">{% include "assets/_preview_switch.html" %}</div>
+<div class="icon-frame icon-frame-large mb-2"><img src="{% if asset.cleaned or asset.format != 'svg' %}{% url 'assets:asset_preview' asset.pk %}{% else %}{% url 'assets:asset_thumbnail' asset.pk %}{% endif %}" alt="Preview of {{ asset }}"></div>
+{% if asset.thumbnail %}
+<div class="d-flex align-items-end gap-3 mb-3" aria-hidden="true">
+  {% for size in "123" %}<span class="text-center small text-body-secondary"><span class="icon-frame icon-size-{{ size }}"><img src="{% url 'assets:asset_thumbnail' asset.pk %}" alt=""></span>{% if size == "1" %}24{% elif size == "2" %}48{% else %}96{% endif %} px</span>{% endfor %}
+</div>
+{% endif %}
+{% for warning in asset.warnings %}<div class="alert alert-warning py-2">{{ warning }}</div>{% endfor %}

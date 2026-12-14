@@ -1,9 +1,7 @@
 """Excel layouts for bulk uploading each taxonomy."""
 
-import re
-
 from apps.core.text import normalise
-from services.bulk_import import Column, ImportSpec, RowError, choice, yes_no
+from services.bulk_import import Column, ImportSpec, RowError, alias_names, choice, yes_no
 
 from . import forms
 from .models import TermSynonym, VehicleType
@@ -28,13 +26,6 @@ def _name(example, *also_accept):
         required=True,
         also_accept=also_accept,
     )
-
-
-def _aliases(text, category):
-    names = [name.strip() for name in re.split(r"[;,\n]", text) if name.strip()]
-    current = [alias.name for alias in category.aliases.all()] if category else []
-    # The same names in a different order aren't a change.
-    return "\n".join(current if set(names) == set(current) else names)
 
 
 def _parent(text, vehicle_type):
@@ -71,7 +62,7 @@ CATEGORIES = ImportSpec(
             "Separate with semicolons or commas. Replaces the current list when updating.",
             example="Brakes; Braking",
             also_accept=("Aliases", "Alias", "Also known as"),
-            convert=_aliases,
+            convert=alias_names,
             export=lambda obj: "; ".join(alias.name for alias in obj.aliases.all()),
         ),
         Column(

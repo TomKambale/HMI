@@ -1,0 +1,74 @@
+{% if object_list %}
+<form method="post" action="{% url 'assets:bulk' %}" data-select>
+  {% csrf_token %}<input type="hidden" name="query" value="{{ selection_query }}">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <span class="small text-body-secondary">{{ paginator.count }} {% if paginator.count == 1 %}icon{% else %}icons{% endif %}{% if query or filtering %} found{% endif %}</span>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <a class="btn btn-sm btn-link" href="{{ export_url }}{% querystring page=None %}"><i class="bi bi-download" aria-hidden="true"></i> Export to Excel</a>
+      {% include "assets/_preview_switch.html" %}
+      <div class="btn-group btn-group-sm" role="group" aria-label="Layout">
+        <a class="btn btn-outline-secondary{% if view_mode == 'grid' %} active{% endif %}" href="{% url 'assets:asset_list' %}{% querystring view='grid' page=None %}"{% if view_mode == 'grid' %} aria-current="true"{% endif %}>Grid</a>
+        <a class="btn btn-outline-secondary{% if view_mode == 'list' %} active{% endif %}" href="{% url 'assets:asset_list' %}{% querystring view='list' page=None %}"{% if view_mode == 'list' %} aria-current="true"{% endif %}>List</a>
+      </div>
+    </div>
+  </div>
+  {% if can_change %}
+  <div class="bulk-bar border rounded bg-body-tertiary p-2 mb-3 d-flex flex-wrap align-items-center gap-2">
+    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="select-page" data-select-page><label class="form-check-label" for="select-page">This page</label></div>
+    {% if is_paginated %}<div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="select-all" name="everything" data-select-everything><label class="form-check-label" for="select-all">All {{ paginator.count }}</label></div>{% endif %}
+    <span class="small text-body-secondary" data-select-count aria-live="polite"></span>
+    <span class="vr"></span>
+    {% if perms.assets.review_asset %}
+      <button class="btn btn-sm btn-success" name="action" value="approved">Approve</button>
+      <button class="btn btn-sm btn-outline-danger" name="action" value="rejected">Reject</button>
+      <button class="btn btn-sm btn-outline-secondary" name="action" value="pending">Return to review</button>
+    {% endif %}
+    <button class="btn btn-sm btn-outline-primary" name="action" value="edit">Edit</button>
+    {% if perms.assets.add_iconconcept %}<button class="btn btn-sm btn-outline-primary" name="action" value="concepts">Create concepts from names</button>{% endif %}
+    {% if perms.licensing.verify_assetlicence %}<button class="btn btn-sm btn-outline-success" name="action" value="verify">Verify licence</button>{% endif %}
+    {% if can_delete %}<button class="btn btn-sm btn-outline-danger" name="action" value="delete">Delete</button>{% endif %}
+  </div>
+  {% endif %}
+  {% if view_mode == "list" %}
+  <div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr>{% if can_change %}<th scope="col"><span class="visually-hidden">Select</span></th>{% endif %}<th scope="col"><span class="visually-hidden">Preview</span></th><th scope="col">Name</th><th scope="col">Concept</th><th scope="col">Format</th><th scope="col">Size</th><th scope="col">Source</th><th scope="col">Review</th><th scope="col">Licence</th></tr></thead>
+    <tbody>
+    {% for asset in object_list %}
+      <tr>
+        {% if can_change %}<td><input class="form-check-input" type="checkbox" name="ids" value="{{ asset.pk }}" aria-label="Select {{ asset }}"></td>{% endif %}
+        <td class="table-thumb">{% include "assets/_thumbnail.html" %}</td>
+        <td><a href="{{ asset.get_absolute_url }}">{{ asset }}</a>{% if asset.warnings %} <i class="bi bi-exclamation-triangle text-warning" title="Has warnings" role="img" aria-label="Has warnings"></i>{% endif %}<div class="small text-body-secondary text-break">{{ asset.original_name }}</div></td>
+        <td>{% if asset.variant %}{{ asset.variant.concept }}<div class="small text-body-secondary">{{ asset.variant.name }} · {{ asset.variant.concept.category }}</div>{% else %}<span class="text-body-secondary">Not decided</span>{% endif %}</td>
+        <td>{{ asset.get_format_display }}</td><td class="text-nowrap">{{ asset.dimensions }}<div class="small text-body-secondary">{{ asset.size|filesizeformat }}</div></td>
+        <td>{{ asset.source|default:"" }}</td>
+        <td>{% include "assets/_status_badge.html" %}</td><td>{% include "assets/_licence_badge.html" %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="asset-grid">
+    {% for asset in object_list %}
+    <div class="card asset-card">
+      {% if can_change %}<input class="form-check-input asset-check" type="checkbox" name="ids" value="{{ asset.pk }}" aria-label="Select {{ asset }}">{% endif %}
+      <a class="text-decoration-none text-body" href="{{ asset.get_absolute_url }}">
+        {% include "assets/_thumbnail.html" %}
+        <div class="card-body p-2">
+          <div class="text-truncate fw-semibold small" title="{{ asset }}">{{ asset }}</div>
+          <div class="text-truncate small text-body-secondary">{% if asset.variant %}{{ asset.variant }}{% else %}No concept yet{% endif %}</div>
+          <div class="d-flex flex-wrap gap-1 mt-1"><span class="badge text-bg-light border">{{ asset.get_format_display }}</span>{% include "assets/_status_badge.html" %}{% include "assets/_licence_badge.html" %}</div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</form>
+{% include "components/pagination.html" %}
+{% else %}
+  <div class="text-center text-body-secondary border rounded p-5">
+    {% if query or filtering %}Nothing matches{% if query %} “{{ query }}”{% endif %}{% if filtering %}{% if query %} with{% endif %} these filters{% endif %}.{% else %}The library is empty.{% if can_add %} <a href="{% url 'assets:upload' %}">Upload your first icons</a>.{% endif %}{% endif %}
+  </div>
+{% endif %}

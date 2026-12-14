@@ -1,13 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Dashboard</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Dashboard</h1>
+  <div class="d-flex flex-wrap gap-2">
+    {% if perms.assets.add_asset %}<a class="btn btn-primary" href="{% url 'assets:upload' %}">Upload icons</a>{% endif %}
+    {% if perms.assets.view_asset %}<a class="btn btn-outline-primary" href="{% url 'assets:asset_list' %}">Browse the library</a>{% endif %}
+    {% if perms.assets.view_importjob %}<a class="btn btn-outline-primary" href="{% url 'assets:importjob_list' %}">Review imports</a>{% endif %}
+  </div>
+</div>
 {% if not stats %}
   <div class="alert alert-warning">Your account has no role yet. Ask an administrator to give you one.</div>
 {% endif %}
 <div class="row g-3 mb-4">
   {% for stat in stats %}<div class="col-6 col-md-4 col-xl-2">{% include "components/stat_card.html" %}</div>{% endfor %}
 </div>
+{% for job in unfinished_imports %}<div class="alert alert-warning">An upload isn't finished: <a href="{{ job.get_absolute_url }}">{{ job }}</a>.</div>{% endfor %}
+{% if asset_stats %}
+<section class="mb-4">
+  <div class="d-flex flex-wrap gap-2 mb-2">{% for label, total, filter in asset_stats %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'assets:asset_list' %}?{{ filter }}">{{ label }} <span class="badge text-bg-secondary">{{ total }}</span></a>{% endfor %}</div>
+  {% if recent_assets %}
+  <h2 class="h5">Recently uploaded</h2>
+  <div class="asset-grid">{% for asset in recent_assets %}<a class="card asset-card text-decoration-none text-body" href="{{ asset.get_absolute_url }}">{% include "assets/_thumbnail.html" %}<div class="card-body p-2 small text-truncate">{{ asset }}</div></a>{% endfor %}</div>
+  {% endif %}
+</section>
+{% endif %}
 <div class="row g-4">
   {% if unverified_licences is not None %}
   <section class="col-lg-5">

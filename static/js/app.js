@@ -9,6 +9,61 @@
     }
   });
 
+  // Background behind icon previews. Remembered, because it suits the icon set being worked on.
+  function showPreviewBackground(name) {
+    document.body.dataset.previewBackground = name;
+    document.querySelectorAll("[data-preview]").forEach(function (button) {
+      const chosen = button.dataset.preview === name;
+      button.classList.toggle("active", chosen);
+      button.setAttribute("aria-pressed", chosen);
+    });
+  }
+  function restorePreviewBackground() {
+    showPreviewBackground(localStorage.getItem("previewBackground") || "transparent");
+  }
+  document.addEventListener("click", function (event) {
+    const background = event.target.closest("[data-preview]");
+    if (background) {
+      localStorage.setItem("previewBackground", background.dataset.preview);
+      showPreviewBackground(background.dataset.preview);
+    }
+    const filler = event.target.closest("[data-fill]");
+    if (filler) {
+      const field = document.querySelector(filler.dataset.fill);
+      field.value = filler.dataset.value;
+      field.focus();
+    }
+  });
+  document.addEventListener("htmx:afterSettle", restorePreviewBackground);
+  restorePreviewBackground();
+
+  // Selecting icons in the library.
+  function updateSelection(form) {
+    const boxes = Array.from(form.querySelectorAll("input[name=ids]"));
+    const everything = form.querySelector("[data-select-everything]");
+    const all = Boolean(everything && everything.checked);
+    boxes.forEach(function (box) {
+      box.disabled = all;
+    });
+    const count = boxes.filter((box) => box.checked).length;
+    const page = form.querySelector("[data-select-page]");
+    page.checked = count > 0 && count === boxes.length;
+    page.indeterminate = count > 0 && count < boxes.length;
+    form.querySelector("[data-select-count]").textContent = all
+      ? "Everything found is selected"
+      : count + " selected";
+  }
+  document.addEventListener("change", function (event) {
+    const form = event.target.closest("[data-select]");
+    if (!form || !form.querySelector("[data-select-page]")) return;
+    if (event.target.matches("[data-select-page]")) {
+      form.querySelectorAll("input[name=ids]").forEach(function (box) {
+        box.checked = event.target.checked;
+      });
+    }
+    updateSelection(form);
+  });
+
   // Slow forms: show that work has started and prevent a second click.
   document.addEventListener("submit", function (event) {
     const button = event.target.querySelector("button[data-busy]");

@@ -7,6 +7,7 @@ The preview runs the real import inside a transaction and rolls it back. What it
 therefore what confirming will do, including rows that depend on each other.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -46,14 +47,23 @@ class Column:
 class ImportSpec:
     form_class: type
     columns: tuple[Column, ...]
-    key_field: str  # form field that identifies a record
-    key_lookup: str  # model field holding its normalised form
+    key_field: str  # column that identifies a record
+    key_lookup: str = ""  # model field holding its normalised form
+    find: Callable | None = None  # or a function from the key text to a record or None
+    update_only: bool = False  # the records come from elsewhere; a file can only change them
+    save: Callable = records.save_form
     # Optionally reorders rows so each one comes after the rows it depends on.
     order: Callable = lambda rows: rows
 
     @property
     def model(self):
         return self.form_class._meta.model
+
+    def find_record(self, text):
+        if self.find:
+            return self.find(text)
+        key = normalise(text)
+        return self.model.objects.filter(**{self.key_lookup: key}).first() if key else None
 
 
 class Outcome(models.TextChoices):
@@ -95,7 +105,11 @@ class ImportResult:
 
 def read_file(spec, file):
     """Parse an upload into ([{"number": 2, "cells": {field: text}}], ignored headings)."""
-    headings, raw_rows = spreadsheets.read_rows(file, MAX_ROWS)
+    return match_columns(spec, *spreadsheets.read_rows(file, MAX_ROWS))
+
+
+def match_columns(spec, headings, raw_rows):
+    """Turn headings and raw rows from any source into the rows an import works on."""
     known = {
         normalise(name): column
         for column in spec.columns
@@ -139,6 +153,7 @@ def run(spec, rows, actor, *, update_existing, source):
 
 
 def _run(spec, rows, actor, update_existing, source):
+    update_existing = update_existing or spec.update_only
     results, first_seen = [], {}
     for row in spec.order(rows):
         name = row["cells"].get(spec.key_field, "")
@@ -148,16 +163,21 @@ def _run(spec, rows, actor, update_existing, source):
             results.append(RowResult(row["number"], name, Outcome.ERROR, errors=[error]))
             continue
         first_seen[key] = row["number"]
-        results.append(_import_row(spec, row, name, key, actor, update_existing, source))
+        instance = spec.find_record(name)
+        if instance is None and spec.update_only:
+            error = f"There is no {spec.model._meta.verbose_name} “{name}” to update."
+            results.append(RowResult(row["number"], name, Outcome.ERROR, errors=[error]))
+        elif instance and not update_existing:
+            results.append(RowResult(row["number"], name, Outcome.SKIPPED))
+        else:
+            results.append(import_row(spec, row, instance, actor, source))
     return ImportResult(sorted(results, key=lambda result: result.number))
 
 
-def _import_row(spec, row, name, key, actor, update_existing, source):
+def import_row(spec, row, instance, actor, source):
+    """Apply one row to a record, or to a new one if `instance` is None."""
     number = row["number"]
-    instance = spec.model.objects.filter(**{spec.key_lookup: key}).first() if key else None
-    if instance and not update_existing:
-        return RowResult(number, name, Outcome.SKIPPED)
-
+    name = str(instance) if spec.update_only else row["cells"].get(spec.key_field, "")
     data, errors = _current_values(spec, instance), []
     for column in spec.columns:
         text = row["cells"].get(column.field, "")
@@ -183,7 +203,7 @@ def _import_row(spec, row, name, key, actor, update_existing, source):
     if instance and not form.has_changed():
         return RowResult(number, name, Outcome.UNCHANGED)
     changes = audit.form_changes(form)
-    records.save_form(form, actor, note={"Imported from": [None, source]})
+    spec.save(form, actor, note={"Imported from": [None, source]})
     return RowResult(number, name, Outcome.UPDATED if instance else Outcome.CREATED, changes)
 
 
@@ -191,7 +211,11 @@ def _current_values(spec, instance):
     """Form data that would leave the record exactly as it is."""
     form = spec.form_class(instance=instance)
     values = {name: form.get_initial_for_field(f, name) for name, f in form.fields.items()}
-    return {name: value for name, value in values.items() if value is not None}
+    return {
+        name: [getattr(item, "pk", item) for item in value] if isinstance(value, list) else value
+        for name, value in values.items()
+        if value is not None
+    }
 
 
 def template_workbook(spec):
@@ -229,6 +253,36 @@ def yes_no(text, instance=None):
     if answer in {"no", "n", "false", "0", "inactive"}:
         return False
     raise RowError(f"“{text}” should be Yes or No.")
+
+
+def alias_names(text, instance=None):
+    """Convert function for an "Other names" column."""
+    names = [name.strip() for name in re.split(r"[;,\n]", text) if name.strip()]
+    current = [alias.name for alias in instance.aliases.all()] if instance else []
+    # The same names in a different order aren't a change.
+    return "\n".join(current if set(names) == set(current) else names)
+
+
+def related(model, what):
+    """Convert function that finds an active record by its name."""
+
+    def convert(text, instance=None):
+        found = model.objects.filter(normalised_name=normalise(text)).first()
+        if found is None:
+            raise RowError(f"there is no {what} called “{text}”.")
+        return found.pk
+
+    return convert
+
+
+def related_list(model, what):
+    """Convert function for several names separated by semicolons or commas."""
+    find = related(model, what)
+
+    def convert(text, instance=None):
+        return [find(name.strip()) for name in re.split(r"[;,\n]", text) if name.strip()]
+
+    return convert
 
 
 def choice(choices):

@@ -1,20 +1,25 @@
 {% extends "base.html" %}
 {% block title %}{{ label_plural|capfirst }}{% endblock %}
 {% block content %}
+{% block heading %}
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
   <div><h1 class="h3 mb-1">{{ label_plural|capfirst }}</h1><p class="text-body-secondary mb-0">{{ intro }}</p></div>
   <div class="d-flex flex-wrap gap-2">
+    {% block actions %}
     {% if import_url %}<a class="btn btn-outline-primary" href="{{ import_url }}"><i class="bi bi-upload" aria-hidden="true"></i> Bulk upload</a>{% endif %}
     {% if create_url %}<a class="btn btn-primary" href="{{ create_url }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> New {{ label }}</a>{% endif %}
+    {% endblock %}
   </div>
 </div>
+{% endblock %}
 <form class="mb-3" role="search" method="get" hx-get="{{ request.path }}" hx-target="#results" hx-trigger="submit, change, input changed delay:300ms from:#search" hx-sync="this:replace" hx-push-url="true">
   <div class="row g-2 align-items-end">
     <div class="col-12 col-md search-column">
       <label class="form-label small mb-1" for="search">Search</label>
       <input class="form-control form-control-sm" type="search" id="search" name="q" value="{{ query }}" placeholder="Search {{ label_plural }}">
     </div>
-    {% for field in filter_form %}
+    {% for field in filter_form.hidden_fields %}{{ field }}{% endfor %}
+    {% for field in filter_form.visible_fields %}
       <div class="col-6 col-md-auto">
         <label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
         {{ field }}
@@ -28,5 +33,5 @@
     </div>
   </div>
 </form>
-<div id="results" aria-live="polite">{% include "core/_record_results.html" %}</div>
+<div id="results" aria-live="polite">{% block results %}{% include "core/_record_results.html" %}{% endblock %}</div>
 {% endblock %}

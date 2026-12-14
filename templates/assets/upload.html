@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Upload icons{% endblock %}
+{% block scripts %}<script src="{% static 'js/upload.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <h1 class="h3">Upload icons</h1>
+  <p>SVG, PNG, JPEG, WebP and GIF files, or ZIP files holding them. New icons wait for review.</p>
+  <form method="post" enctype="multipart/form-data" novalidate id="upload-form">
+    {% csrf_token %}
+    <div class="drop-zone border rounded p-4 text-center mb-3" id="drop-zone">
+      <i class="bi bi-cloud-upload fs-1" aria-hidden="true"></i>
+      <p class="mb-2">Drop files, folders or ZIP files here, or:</p>
+      <label class="btn btn-outline-primary" for="id_files">Choose files</label>
+      <input class="visually-hidden" type="file" id="id_files" name="files" multiple accept=".svg,.png,.jpg,.jpeg,.webp,.gif,.zip,.csv,.json,.xlsx">
+      <label class="btn btn-outline-primary" for="id_folder" id="folder-label" hidden>Choose a folder</label>
+      <input class="visually-hidden" type="file" id="id_folder" webkitdirectory multiple disabled>
+      <p class="mt-3 mb-0 fw-semibold" id="chosen" aria-live="polite">Nothing chosen yet.</p>
+    </div>
+    <h2 class="h5">For everything in this upload</h2>
+    <p class="small text-body-secondary">All optional, and you can change any of it later. Leave the licence empty if you aren't sure.</p>
+    <div id="form-errors"></div>
+    {% include "components/form_fields.html" %}
+    <button class="btn btn-primary" id="start">Upload</button>
+  </form>
+  <div id="upload-progress" hidden>
+    <p id="progress-text" role="status">Starting…</p>
+    <progress class="upload-bar" id="progress-bar" max="100" value="0"></progress>
+    <p class="small text-body-secondary">Keep this page open until it finishes.</p>
+    <a class="btn btn-outline-primary" id="retry" hidden>See what was added</a>
+  </div>
+  <details class="mt-4">
+    <summary>Adding names, concepts and licences from a details file</summary>
+    <p class="mt-2">Include a CSV, JSON or Excel file with a “File” column. Only “File” is required. Concepts, tags, sources and licences must already exist.</p>
+    <div class="table-responsive"><table class="table table-sm"><thead><tr><th scope="col">Column</th><th scope="col">What to enter</th></tr></thead><tbody>{% for column in columns %}<tr><th scope="row" class="text-nowrap">{{ column.heading }}</th><td>{{ column.help }}{% if column.example %} <span class="text-body-secondary">Example: {{ column.example }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  </details>
+</div>
+{% endblock %}

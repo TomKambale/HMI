@@ -1,0 +1,17 @@
+{% extends "core/record_list.html" %}
+{% load static %}
+{% block title %}{{ job }}{% endblock %}
+{% block scripts %}{% if can_continue %}<script src="{% static 'js/upload.js' %}" defer></script>{% endif %}{% endblock %}
+{% block heading %}
+<nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'assets:importjob_list' %}">Imports</a></li><li class="breadcrumb-item active" aria-current="page">{{ job }}</li></ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><h1 class="h3 mb-1">{{ job }}</h1><p class="text-body-secondary mb-0">{{ job.created_at|date:"j M Y, H:i" }}{% if job.created_by %} by {{ job.created_by }}{% endif %} · {{ job.source|default:"no source" }} · {{ job.licence|default:"no licence" }}</p></div>
+  {% if added %}<div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" href="{% url 'assets:asset_list' %}?job={{ job.pk }}">See the {{ added }} added</a>{% if perms.assets.change_asset %}<a class="btn btn-primary" href="{% url 'assets:review' %}">Start reviewing</a>{% endif %}</div>{% endif %}
+</div>
+{% if job.status == "open" %}
+<div class="alert alert-warning">This upload isn't finished: {{ progress.done }} of {{ progress.total }} files unpacked.
+  {% if can_continue %}<form method="post" action="{% url 'assets:import_work' job.pk %}" id="continue-form" class="mt-2">{% csrf_token %}<button class="btn btn-sm btn-primary" data-busy="Working…">Finish it</button></form>{% endif %}
+</div>
+{% endif %}
+<p class="d-flex flex-wrap gap-2">{% for outcome, total in totals %}<a class="badge fs-6 text-decoration-none {% include 'assets/_outcome_class.html' %}" href="?outcome={{ outcome.value }}">{{ outcome.label }}: {{ total }}</a>{% endfor %}</p>
+{% endblock %}

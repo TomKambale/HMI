@@ -1,0 +1,1 @@
+<span class="badge {% if asset.status == "approved" %}text-bg-success{% elif asset.status == "rejected" %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ asset.get_status_display }}</span>

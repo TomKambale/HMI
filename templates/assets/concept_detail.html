@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ list_url }}">Concepts</a></li><li class="breadcrumb-item active" aria-current="page">{{ object }}</li></ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{{ object }}{% if not object.is_active %} <span class="badge text-bg-secondary fs-6">Inactive</span>{% endif %}</h1>
+  {% if can_change %}<a class="btn btn-outline-secondary" href="{% url 'assets:concept_update' object.pk %}">Edit</a>{% endif %}
+</div>
+<dl class="row">
+  <dt class="col-sm-3">Category</dt><dd class="col-sm-9">{{ object.category }}</dd>
+  <dt class="col-sm-3">Function</dt><dd class="col-sm-9">{{ object.function|default:"Not recorded" }}</dd>
+  <dt class="col-sm-3">Other names</dt><dd class="col-sm-9">{% for alias in object.aliases.all %}<span class="badge text-bg-light border">{{ alias }}</span> {% empty %}None{% endfor %}</dd>
+  <dt class="col-sm-3">Vehicle types</dt><dd class="col-sm-9">{% for type in object.vehicle_types.all %}{{ type }}{% if not forloop.last %}, {% endif %}{% empty %}Any{% endfor %}</dd>
+  <dt class="col-sm-3">Description</dt><dd class="col-sm-9">{{ object.description|linebreaksbr|default:"None" }}</dd>
+  <dt class="col-sm-3">References</dt><dd class="col-sm-9">{% for reference in references %}<div>{% if reference.url %}<a href="{{ reference.url }}" rel="noopener noreferrer" target="_blank">{{ reference }}</a>{% else %}{{ reference }}{% endif %}</div>{% empty %}None{% endfor %}</dd>
+</dl>
+<div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">Designs</h2>{% include "assets/_preview_switch.html" %}</div>
+{% for variant in variants %}
+  <section class="mb-4"><h3 class="h6">{{ variant.name }}</h3>
+    <div class="asset-grid">{% for asset in variant.assets.all %}<a class="card asset-card text-decoration-none text-body" href="{{ asset.get_absolute_url }}">{% include "assets/_thumbnail.html" %}<div class="card-body p-2"><div class="text-truncate small fw-semibold">{{ asset }}</div><div class="d-flex flex-wrap gap-1 mt-1"><span class="badge text-bg-light border">{{ asset.get_format_display }}</span>{% include "assets/_status_badge.html" %}{% include "assets/_licence_badge.html" %}</div></div></a>{% empty %}<p class="text-body-secondary">No icons use this design.</p>{% endfor %}</div>
+  </section>
+{% empty %}<p class="text-body-secondary">No icons yet.</p>{% endfor %}
+{% endblock %}

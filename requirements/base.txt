@@ -5,3 +5,8 @@ django-environ==0.14.0      # settings and DATABASE_URL from .env
 django-htmx==1.29.0         # request.htmx and HTMX response helpers
 openpyxl==3.1.5             # read and write Excel files
 defusedxml==0.7.1           # openpyxl uses it to refuse malicious XML in uploads
+Pillow==13.0.0              # checks raster images and makes thumbnails
+lxml==6.2.1                 # parses SVG safely for cleaning and inspection
+tinycss2==1.5.1             # parses the CSS inside SVG files
+CairoSVG==2.9.1             # renders SVG to PNG
+RapidFuzz==3.14.7           # suggests concepts from file names; matching engine in Phase 5

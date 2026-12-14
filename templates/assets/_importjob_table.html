@@ -1,0 +1,15 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Upload</th><th scope="col">When</th><th scope="col">Who</th><th scope="col">Source and licence</th><th scope="col">Added</th><th scope="col">Duplicates</th><th scope="col">Rejected</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td><a href="{{ item.get_absolute_url }}">{{ item }}</a></td>
+      <td class="text-nowrap">{{ item.created_at|date:"j M Y, H:i" }}</td><td>{{ item.created_by|default:"" }}</td>
+      <td>{{ item.source|default:"No source" }}<div class="small text-body-secondary">{{ item.licence|default:"No licence" }}</div></td>
+      <td>{{ item.added }}</td><td>{{ item.duplicates }}</td><td>{{ item.rejected }}</td>
+      <td><span class="badge {% if item.status == 'open' %}text-bg-warning{% else %}text-bg-success{% endif %}">{{ item.get_status_display }}</span></td>
+      <td>{% url "assets:importjob_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item can_change=False %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

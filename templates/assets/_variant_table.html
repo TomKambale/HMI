@@ -1,0 +1,13 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Concept</th><th scope="col">Design</th><th scope="col">Category</th><th scope="col">Icons</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td><a href="{{ item.concept.get_absolute_url }}">{{ item.concept }}</a></td>
+      <td>{{ item.name }}{% if item.description %}<div class="small text-body-secondary">{{ item.description|truncatechars:120 }}</div>{% endif %}</td>
+      <td>{{ item.concept.category }}</td><td>{{ item.asset_count }}</td>
+      <td>{% url "assets:variant_update" item.pk as edit_url %}{% url "assets:variant_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
