@@ -1,0 +1,6 @@
+<form method="post" action="{{ request.path }}">
+  {% csrf_token %}
+  <div class="modal-header"><h2 class="modal-title fs-5" id="modal-title">Delete {{ object }}?</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">This can't be undone. The audit log keeps a note that it existed.</div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">Delete</button></div>
+</form>

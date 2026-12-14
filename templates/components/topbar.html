@@ -1,0 +1,15 @@
+{% load static %}<header class="navbar border-bottom bg-body-tertiary px-3">
+  <div class="d-flex align-items-center gap-2">
+    <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open menu"><i class="bi bi-list" aria-hidden="true"></i></button>
+    <a class="navbar-brand d-flex align-items-center gap-2 mb-0" href="{% url 'core:dashboard' %}"><img src="{% static 'images/favicon.svg' %}" alt="" width="28" height="28">HMI Icon Library</a>
+  </div>
+  <div class="dropdown">
+    <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person-circle" aria-hidden="true"></i> {{ user.username }}</button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li><span class="dropdown-item-text text-body-secondary">Role: {{ user.role|default:"none" }}</span></li>
+      <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}">Change password</a></li>
+      <li><hr class="dropdown-divider"></li>
+      <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="dropdown-item">Log out</button></form></li>
+    </ul>
+  </div>
+</header>

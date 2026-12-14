@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Bulk upload {{ label_plural }}{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ list_url }}">{{ label_plural|capfirst }}</a></li><li class="breadcrumb-item active" aria-current="page">Bulk upload</li></ol></nav>
+  <h1 class="h3 mb-3">Bulk upload {{ label_plural }}</h1>
+  <p>Start from the <a href="{{ template_url }}">blank Excel template</a>, or export the current {{ label_plural }}, edit the file and upload it again. You'll see a preview before anything is saved.</p>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% include "components/form_fields.html" %}
+    <button class="btn btn-primary" data-busy="Checking the file…">Preview</button>
+    <a class="btn btn-outline-secondary" href="{{ list_url }}">Cancel</a>
+  </form>
+  <h2 class="h5 mt-4">Columns</h2>
+  <div class="table-responsive">
+  <table class="table">
+    <thead><tr><th scope="col">Heading</th><th scope="col">What to enter</th><th scope="col">Example</th></tr></thead>
+    <tbody>{% for column in spec.columns %}<tr><th scope="row" class="text-nowrap">{{ column.heading }}{% if column.required %} <span class="badge text-bg-primary">Required</span>{% endif %}</th><td>{{ column.help }}</td><td>{{ column.example }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

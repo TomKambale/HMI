@@ -1,0 +1,14 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Username</th><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Last login</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for account in object_list %}
+    <tr>
+      <td>{{ account.username }}</td><td>{{ account.get_full_name }}</td>
+      <td>{{ account.role|default:"None"|capfirst }}{% if account.is_superuser %} (superuser){% endif %}</td>
+      <td>{% include "components/active_badge.html" with active=account.is_active %}</td>
+      <td>{{ account.last_login|date:"j M Y, H:i"|default:"Never" }}</td>
+      <td class="text-end text-nowrap">{% if can_change %}{% if user.is_superuser or not account.is_superuser %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:user_password' account.pk %}" aria-label="Set password for {{ account }}"><i class="bi bi-key" aria-hidden="true"></i></a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:user_update' account.pk %}" aria-label="Edit {{ account }}"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% if can_delete and account != user %} <a class="btn btn-sm btn-outline-danger" href="{% url 'accounts:user_delete' account.pk %}" hx-get="{% url 'accounts:user_delete' account.pk %}" hx-target="#modal-content" aria-label="Delete {{ account }}"><i class="bi bi-trash" aria-hidden="true"></i></a>{% endif %}{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

@@ -1,0 +1,12 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Term</th><th scope="col">Standard term</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td>{{ item.term }}{% if item.notes %}<div class="small text-body-secondary">{{ item.notes }}</div>{% endif %}</td><td>{{ item.canonical }}</td><td>{{ item.get_kind_display }}</td>
+      <td>{% include "components/active_badge.html" with active=item.is_active %}</td>
+      <td>{% url "taxonomy:termsynonym_update" item.pk as edit_url %}{% url "taxonomy:termsynonym_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item.term %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

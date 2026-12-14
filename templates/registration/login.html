@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="card login-card mx-auto mt-5"><div class="card-body p-4">
+  <div class="text-center mb-3"><img src="{% static 'images/favicon.svg' %}" alt="" width="48" height="48"><h1 class="h4 mt-2">HMI Icon Library</h1></div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "components/form_fields.html" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-primary w-100">Log in</button>
+  </form>
+</div></div>
+{% endblock %}

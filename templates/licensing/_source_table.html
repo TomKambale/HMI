@@ -1,0 +1,12 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Author or organisation</th><th scope="col">Original URL</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td>{{ item.name }}</td><td>{{ item.get_source_type_display }}</td><td>{{ item.author }}</td>
+      <td>{% if item.url %}<a href="{{ item.url }}" rel="noopener noreferrer" target="_blank">{{ item.url|truncatechars:50 }}</a>{% endif %}</td>
+      <td>{% url "licensing:source_update" item.pk as edit_url %}{% url "licensing:source_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item.name %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

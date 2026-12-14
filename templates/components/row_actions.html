@@ -1,0 +1,5 @@
+{# Expects name, edit_url and optionally delete_url. #}
+<div class="text-end text-nowrap">
+  {% if can_change %}<a class="btn btn-sm btn-outline-secondary" href="{{ edit_url }}" aria-label="Edit {{ name }}"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% endif %}
+  {% if can_delete and delete_url %}<a class="btn btn-sm btn-outline-danger" href="{{ delete_url }}" hx-get="{{ delete_url }}" hx-target="#modal-content" aria-label="Delete {{ name }}"><i class="bi bi-trash" aria-hidden="true"></i></a>{% endif %}
+</div>

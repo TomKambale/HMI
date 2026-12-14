@@ -1,0 +1,13 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Name</th><th scope="col">Other names</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td>{{ item.name }}{% if item.description %}<div class="small text-body-secondary">{{ item.description|truncatechars:120 }}</div>{% endif %}</td>
+      <td>{% for alias in item.aliases.all %}<span class="badge text-bg-light border">{{ alias }}</span> {% endfor %}</td>
+      <td>{% include "components/active_badge.html" with active=item.is_active %}</td>
+      <td>{% url "taxonomy:category_update" item.pk as edit_url %}{% url "taxonomy:category_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item.name %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

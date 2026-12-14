@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Check the upload{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ list_url }}">{{ label_plural|capfirst }}</a></li><li class="breadcrumb-item"><a href="{{ request.path }}">Bulk upload</a></li><li class="breadcrumb-item active" aria-current="page">Check</li></ol></nav>
+<h1 class="h3">Check the upload</h1>
+<p>Nothing from <strong>{{ file_name }}</strong> has been saved yet.</p>
+<p class="d-flex flex-wrap gap-2">{% for outcome, total in result.summary %}<span class="badge fs-6 {% include "components/outcome_class.html" %}">{{ outcome.label }}: {{ total }}</span>{% endfor %}</p>
+{% if ignored %}<div class="alert alert-info">These columns aren't recognised and will be ignored: {{ ignored|join:", " }}.</div>{% endif %}
+{% if result.problems %}<div class="alert alert-warning">Rows with problems will be left out. To include them, fix the file and <a href="{{ request.path }}">upload it again</a>.</div>{% endif %}
+<form method="post" action="{{ confirm_url }}" class="mb-4">
+  {% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+  {% if result.to_save %}<button class="btn btn-primary" data-busy="Saving…">Save {{ result.to_save }} {% if result.to_save == 1 %}{{ label }}{% else %}{{ label_plural }}{% endif %}</button>{% else %}<p class="fw-semibold">There is nothing to save.</p>{% endif %}
+  <a class="btn btn-outline-secondary" href="{{ request.path }}">Choose another file</a>
+</form>
+{% if result.problems %}
+  <h2 class="h5">Problems</h2>
+  {% include "core/_import_rows.html" with rows=result.problems %}
+  <h2 class="h5">All rows</h2>
+{% endif %}
+{% include "core/_import_rows.html" with rows=result.rows %}
+{% endblock %}

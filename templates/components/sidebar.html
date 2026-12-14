@@ -1,0 +1,11 @@
+<nav class="sidebar offcanvas-lg offcanvas-start p-3" id="sidebar" tabindex="-1" aria-label="Main">
+  <div class="text-end d-lg-none"><button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button></div>
+  {% for section in navigation %}
+    {% if section.heading %}<h2 class="text-uppercase text-body-secondary small fw-semibold mt-3 mb-1 px-2">{{ section.heading }}</h2>{% endif %}
+    <ul class="nav flex-column">
+      {% for item in section.items %}
+        <li class="nav-item"><a class="nav-link px-2 py-1{% if item.active %} active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}><i class="bi bi-{{ item.icon }} me-2" aria-hidden="true"></i>{{ item.label }}</a></li>
+      {% endfor %}
+    </ul>
+  {% endfor %}
+</nav>

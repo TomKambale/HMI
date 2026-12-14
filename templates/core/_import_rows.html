@@ -1,0 +1,14 @@
+<div class="table-responsive">
+<table class="table align-middle">
+  <thead><tr><th scope="col">Row</th><th scope="col">Record</th><th scope="col">Result</th><th scope="col">Details</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{{ row.number }}</td><td>{{ row.name|default:"(empty)" }}</td>
+      <td><span class="badge {% include "components/outcome_class.html" with outcome=row.outcome %}">{{ row.outcome.label }}</span></td>
+      <td class="small">{% for error in row.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}{% if row.outcome == "updated" %}{% for field, values in row.changes.items %}<div><strong>{{ field }}:</strong> <del class="text-body-secondary">{{ values.0|default_if_none:"(empty)"|linebreaksbr }}</del> → {{ values.1|default_if_none:"(empty)"|linebreaksbr }}</div>{% endfor %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

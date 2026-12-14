@@ -1,0 +1,31 @@
+/* Small additions to Bootstrap. Semantic colours are the design defaults in the spec,
+   not regulatory values. */
+:root {
+  --hmi-critical: #e53935;
+  --hmi-caution: #f5a623;
+  --hmi-active: #22a06b;
+  --hmi-information: #2585d8;
+  --hmi-neutral: #e9eef5;
+}
+
+body { min-height: 100vh; }
+
+.skip-link { position: absolute; left: -999px; }
+.skip-link:focus { left: 1rem; top: .5rem; z-index: 2000; }
+
+.sidebar .nav-link { color: var(--bs-body-color); border-radius: var(--bs-border-radius); }
+.sidebar .nav-link:hover { background: var(--bs-secondary-bg); }
+.sidebar .nav-link.active { background: var(--bs-primary-bg-subtle); color: var(--bs-primary-text-emphasis); font-weight: 600; }
+
+@media (min-width: 992px) {
+  .sidebar { width: 15rem; flex-shrink: 0; min-height: calc(100vh - 3.5rem); border-right: 1px solid var(--bs-border-color); }
+}
+
+.stat-card:hover { border-color: var(--bs-primary); }
+.login-card { max-width: 24rem; }
+.form-narrow { max-width: 44rem; }
+
+/* HTMX's own inline style is switched off so the content security policy can stay strict. */
+.htmx-indicator { opacity: 0; transition: opacity .2s; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
+.search-column { min-width: 16rem; }

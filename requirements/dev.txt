@@ -1,0 +1,6 @@
+# Development and test tools.
+-r base.txt
+pytest==9.2.0               # test runner
+pytest-django==4.14.0       # Django integration for pytest
+factory-boy==3.3.3          # test data factories
+ruff==0.17.7                # lint and format

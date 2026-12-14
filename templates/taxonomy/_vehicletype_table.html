@@ -1,0 +1,12 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Name</th><th scope="col">Part of</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td>{{ item.name }}</td><td>{{ item.parent|default:"" }}</td>
+      <td>{% include "components/active_badge.html" with active=item.is_active %}</td>
+      <td>{% url "taxonomy:vehicletype_update" item.pk as edit_url %}{% url "taxonomy:vehicletype_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item.name %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

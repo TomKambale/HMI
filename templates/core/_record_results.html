@@ -1,0 +1,12 @@
+{% if object_list %}
+  <div class="d-flex justify-content-between align-items-center mb-1">
+    <span class="small text-body-secondary">{{ paginator.count }} {% if paginator.count == 1 %}{{ label }}{% else %}{{ label_plural }}{% endif %}{% if query or filtering %} found{% endif %}</span>
+    {% if export_url %}<a class="btn btn-sm btn-link" href="{{ export_url }}{% querystring page=None %}"><i class="bi bi-download" aria-hidden="true"></i> Export to Excel</a>{% endif %}
+  </div>
+  <div class="table-responsive">{% include table_template %}</div>
+  {% include "components/pagination.html" %}
+{% else %}
+  <div class="text-center text-body-secondary border rounded p-5">
+    {% if query or filtering %}Nothing matches{% if query %} “{{ query }}”{% endif %}{% if filtering %}{% if query %} with{% endif %} these filters{% endif %}.{% else %}No {{ label_plural }} yet.{% if create_url %} <a href="{{ create_url }}">Add the first one</a>{% if import_url %} or <a href="{{ import_url }}">upload an Excel file</a>{% endif %}.{% endif %}{% endif %}
+  </div>
+{% endif %}

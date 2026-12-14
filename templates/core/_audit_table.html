@@ -1,0 +1,14 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Changes</th></tr></thead>
+  <tbody>
+  {% for entry in object_list %}
+    <tr>
+      <td class="text-nowrap">{{ entry.created_at|date:"j M Y, H:i" }}</td>
+      <td>{{ entry.actor_name }}</td>
+      <td>{{ entry.get_action_display }}</td>
+      <td><span class="text-body-secondary">{{ entry.content_type.name|capfirst }}:</span> {{ entry.object_repr }}</td>
+      <td class="small">{% for field, values in entry.changes.items %}<div><strong>{{ field }}:</strong> {% if values.0 is not None %}<del class="text-body-secondary">{{ values.0|linebreaksbr }}</del> → {% endif %}{{ values.1|default_if_none:"(empty)"|linebreaksbr }}</div>{% endfor %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

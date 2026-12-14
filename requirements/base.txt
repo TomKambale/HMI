@@ -1,0 +1,7 @@
+# Runtime dependencies. Pinned; each entry says why it is here.
+Django==6.1.4               # web framework
+psycopg[binary]==3.3.10     # PostgreSQL driver
+django-environ==0.14.0      # settings and DATABASE_URL from .env
+django-htmx==1.29.0         # request.htmx and HTMX response helpers
+openpyxl==3.1.5             # read and write Excel files
+defusedxml==0.7.1           # openpyxl uses it to refuse malicious XML in uploads

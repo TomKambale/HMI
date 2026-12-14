@@ -1,0 +1,3 @@
+# Production-only additions.
+-r base.txt
+whitenoise==6.12.0          # serves hashed static files without a separate web server

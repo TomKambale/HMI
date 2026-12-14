@@ -1,0 +1,16 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Licence</th><th scope="col">Commercial use</th><th scope="col">Modification</th><th scope="col">Redistribution</th><th scope="col">Attribution</th><th scope="col">Terms</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td><a href="{% url 'licensing:licence_detail' item.pk %}">{{ item }}</a></td>
+      <td>{% include "components/permission_badge.html" with value=item.commercial_use %}</td>
+      <td>{% include "components/permission_badge.html" with value=item.modification %}</td>
+      <td>{% include "components/permission_badge.html" with value=item.redistribution %}</td>
+      <td>{% include "components/permission_badge.html" with value=item.attribution_required %}</td>
+      <td>{% include "components/verification_badge.html" with licence=item %}</td>
+      <td>{% url "licensing:licence_update" item.pk as edit_url %}{% url "licensing:licence_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

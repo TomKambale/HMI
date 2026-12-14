@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ object }}{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <h1 class="h3">Delete {{ object }}?</h1>
+  <p>This can't be undone. The audit log keeps a note that it existed.</p>
+  <form method="post">{% csrf_token %}<button class="btn btn-danger">Delete</button> <a class="btn btn-outline-secondary" href="{{ list_url }}">Cancel</a></form>
+</div>
+{% endblock %}
