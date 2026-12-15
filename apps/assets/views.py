@@ -19,7 +19,7 @@ from apps.core.views import (
     RecordMixin,
     RecordUpdateView,
 )
-from services import assets, licensing
+from services import assets, families, licensing
 from services.asset_import import jobs
 from services.suggestions import Suggester
 
@@ -160,10 +160,15 @@ class AssetListView(AssetMixin, RecordListView):
         )
 
     def get_context_data(self, **kwargs):
-        view = self.filter_form.active.get("view", "grid")
-        return super().get_context_data(
-            **kwargs, view_mode=view, selection_query=self.request.GET.urlencode()
+        active = self.filter_form.active
+        context = super().get_context_data(
+            **kwargs,
+            view_mode=active.get("view", "grid"),
+            one_each=active.get("show") == "icons",
+            selection_query=self.request.GET.urlencode(),
         )
+        families.add_designs(context["object_list"])
+        return context
 
 
 class AssetDetailView(AssetMixin, RecordMixin, DetailView):
@@ -177,23 +182,38 @@ class AssetDetailView(AssetMixin, RecordMixin, DetailView):
     def get_context_data(self, **kwargs):
         uses = [(use.label, licensing.blocked_because(self.object, use)) for use in licensing.Use]
         return super().get_context_data(
-            **kwargs, uses=uses, history=self.object.approvals.all()[:20]
+            **kwargs,
+            uses=uses,
+            history=self.object.approvals.all()[:20],
+            others=_other_designs(self.object),
         )
 
 
+def _other_designs(asset):
+    others = families.others(asset)
+    for design in (asset, *others):
+        design.design = families.design_of(design)
+    return others
+
+
 class AssetUpdateView(AssetMixin, RecordUpdateView):
-    """Describe one asset. With ?queue=1 it moves on to the next one awaiting review."""
+    """Describe one asset. With ?queue=1 it moves on to the next icon awaiting review.
+
+    `follow` in the form means its other designs get the same concept and decision.
+    """
 
     template_name = "assets/asset_form.html"
     form_class = forms.AssetForm
 
     def get_context_data(self, **kwargs):
-        waiting = Asset.objects.filter(status=Status.PENDING)
+        follow = self.request.method != "POST" or "follow" in self.request.POST
         return super().get_context_data(
             **kwargs,
             suggestions=Suggester().suggest(self.object.name),
+            others=_other_designs(self.object),
+            follow=follow,
             in_queue=self.in_queue,
-            waiting=waiting.count() if self.in_queue else None,
+            waiting=families.count_waiting() if self.in_queue else None,
             skip_url=self._next_url() if self.in_queue else None,
         )
 
@@ -211,15 +231,29 @@ class AssetUpdateView(AssetMixin, RecordUpdateView):
         if decision == Status.APPROVED and not form.cleaned_data["concept"]:
             form.add_error("concept", "Choose what the icon shows before approving it.")
             return self.form_invalid(form)
-        self.object = assets.save_asset(form, self.request.user)
+        follow = "follow" in self.request.POST
+        others = assets.Others.FOLLOW if follow else assets.Others.LEAVE
+        self.object = assets.save_asset(form, self.request.user, others=others)
         if decision in (Status.APPROVED, Status.REJECTED):
-            assets.set_status([self.object.pk], decision, self.request.user)
-            messages.success(self.request, f"{self.object} was {decision}.")
+            result = assets.set_status([self.object.pk], decision, self.request.user, follow=follow)
+            also = _with_others(result.others)
+            messages.success(self.request, f"{self.object} was {decision}{also}.")
         else:
             messages.success(self.request, f"{self.object} was saved.")
+        if follow and self.object.concept:
+            self._mention_differences()
         return HttpResponseRedirect(
             self._next_url() if self.in_queue else self.object.get_absolute_url()
         )
+
+    def _mention_differences(self):
+        for other in families.others(self.object):
+            if other.concept and other.concept != self.object.concept:
+                messages.warning(
+                    self.request,
+                    f"Its {families.design_of(other)} design was left alone, because someone chose"
+                    f" the concept “{other.concept}” for it.",
+                )
 
 
 class AssetDeleteView(AssetMixin, RecordDeleteView):
@@ -228,16 +262,18 @@ class AssetDeleteView(AssetMixin, RecordDeleteView):
 
 
 class ReviewQueueView(PermissionRequiredMixin, View):
-    """Go to the next asset awaiting review, oldest first, starting again after the last."""
+    """Go to the next icon awaiting review, oldest first, starting again after the last.
+
+    It stops once per icon, at the first of its designs that is waiting.
+    """
 
     permission_required = "assets.change_asset"
     raise_exception = True
 
     def get(self, request):
-        waiting = Asset.objects.filter(status=Status.PENDING).order_by("pk")
         after = request.GET.get("after", "")
         current = int(after) if after.isascii() and after.isdigit() and len(after) < 19 else 0
-        following = waiting.filter(pk__gt=current).first() or waiting.exclude(pk=current).first()
+        following = families.next_waiting(current)
         if following is None:
             messages.info(request, "There is nothing else to review.")
             return HttpResponseRedirect(reverse("assets:asset_list"))
@@ -283,6 +319,8 @@ class AssetFileView(PermissionRequiredMixin, View):
 
 
 class AssetBulkView(BulkActionView):
+    """`follow` in the form means the icons' other designs get the same concept and decision."""
+
     list_view = AssetListView
     template_name = "assets/bulk_action.html"
     noun = ("icon", "icons")
@@ -293,6 +331,8 @@ class AssetBulkView(BulkActionView):
         "verify": "licensing.verify_assetlicence",
         "edit": "assets.change_asset",
         "concepts": "assets.add_iconconcept",
+        "group": "assets.change_asset",
+        "separate": "assets.change_asset",
         "delete": "assets.delete_asset",
     }
     pages = {
@@ -306,8 +346,20 @@ class AssetBulkView(BulkActionView):
             "Create concepts from names",
             "Create",
             "Icons that already have a concept are left alone. If a concept with the same name"
-            " exists, it is used. Nothing is approved.",
+            " exists, it is used.",
             forms.NameConceptsForm,
+        ),
+        "group": Page(
+            "Group as one icon",
+            "Group",
+            "Use this for designs of the same icon, such as its Line and Solid versions. Files"
+            " already grouped with them come along. Concepts and approvals don't change.",
+        ),
+        "separate": Page(
+            "Separate from their icons",
+            "Separate",
+            "Each file becomes an icon of its own, so later decisions about the others won't"
+            " include it. Concepts and approvals don't change.",
         ),
         "rejected": Page(
             "Reject the selected icons", "Reject", form_class=forms.RejectForm, danger=True
@@ -330,15 +382,35 @@ class AssetBulkView(BulkActionView):
             "You are confirming that the recorded licence covers each of them.",
         ),
     }
-    limits = {"concepts": 1000}
+    limits = {"concepts": 5000, "group": 20}
+    can_follow = {"approved", "rejected", "pending", "edit", "concepts"}
+
+    @property
+    def follow(self):
+        return "follow" in self.request.POST
+
+    @property
+    def others(self):
+        return assets.Others.FOLLOW if self.follow else assets.Others.LEAVE
+
+    def also_affected(self, rows):
+        if not self.follow or self.action not in self.can_follow:
+            return ""
+        number = families.count_others(rows)
+        what = "concept" if self.action in ("edit", "concepts") else "decision"
+        return f"The {what} also goes to their other designs ({number:,})." if number else ""
 
     def _decide(self, ids, status, comment=""):
-        changed, skipped = assets.set_status(ids, status, self.request.user, comment)
-        done = {"pending": "returned to review"}.get(status, status)
-        messages.success(self.request, f"{changed} {_icons(changed)} {done}.")
-        if skipped:
+        result = assets.set_status(ids, status, self.request.user, comment, follow=self.follow)
+        self._report(result, {"pending": "returned to review"}.get(status, status))
+
+    def _report(self, result, done):
+        also = _with_others(result.others)
+        messages.success(self.request, f"{result.changed:,} {_icons(result.changed)} {done}{also}.")
+        if result.skipped:
             messages.warning(
-                self.request, f"{skipped} {_icons(skipped)} skipped. Choose a concept first."
+                self.request,
+                f"{result.skipped:,} {_icons(result.skipped)} skipped. Choose a concept first.",
             )
 
     def do_approved(self, ids, form):
@@ -362,17 +434,42 @@ class AssetBulkView(BulkActionView):
             )
 
     def do_edit(self, ids, form):
-        changed = assets.edit_many(ids, self.request.user, **form.cleaned_data)
-        messages.success(self.request, f"{changed} {_icons(changed)} updated.")
+        changed, others = assets.edit_many(
+            ids, self.request.user, others=self.others, **form.cleaned_data
+        )
+        also = f" The concept went to {_designs(others)} too." if others else ""
+        messages.success(self.request, f"{changed:,} {_icons(changed)} updated.{also}")
 
     def do_concepts(self, ids, form):
-        category = form.cleaned_data["category"]
-        assigned, created = assets.name_concepts(ids, category, self.request.user)
+        approve = form.cleaned_data["approve"]
+        if approve and not self.request.user.has_perm("assets.review_asset"):
+            raise PermissionDenied
+        assigned, created, decision = assets.name_concepts(
+            ids,
+            form.cleaned_data["category"],
+            self.request.user,
+            others=self.others,
+            approve=approve,
+        )
+        hint = "" if approve else " Check them, then approve."
         messages.success(
             self.request,
-            f"{assigned} {_icons(assigned)} given a concept; {created} new concepts created."
-            " Check them, then approve.",
+            f"{assigned:,} {_files(assigned)} given a concept; {created:,} new"
+            f" {'concept' if created == 1 else 'concepts'} created.{hint}",
         )
+        if approve:
+            self._report(decision, "approved")
+
+    def do_group(self, ids, form):
+        if len(ids) < 2:
+            messages.error(self.request, "Select at least two files to group.")
+            return
+        grouped = families.group(ids, self.request.user)
+        messages.success(self.request, f"{grouped} files are now designs of one icon.")
+
+    def do_separate(self, ids, form):
+        separated = families.separate(ids, self.request.user)
+        messages.success(self.request, f"{separated:,} {_files(separated)} separated.")
 
     def do_delete(self, ids, form):
         deleted = assets.delete_assets(ids, self.request.user)
@@ -381,6 +478,18 @@ class AssetBulkView(BulkActionView):
 
 def _icons(number):
     return "icon" if number == 1 else "icons"
+
+
+def _files(number):
+    return "file" if number == 1 else "files"
+
+
+def _designs(number):
+    return f"{number:,} other {'design' if number == 1 else 'designs'}"
+
+
+def _with_others(number):
+    return f", along with {_designs(number)}" if number else ""
 
 
 # ---- uploads ----
@@ -534,6 +643,7 @@ class ImportItemListView(RecordListView):
             job=self.job,
             totals=totals,
             added=counts.get("added", 0),
+            automatic=self.job.items.filter(message__contains=assets.AUTOMATIC).count(),
             progress=jobs.progress(self.job),
             can_continue=self.job.status == "open" and self.job.created_by == self.request.user,
         )

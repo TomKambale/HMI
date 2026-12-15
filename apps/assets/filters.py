@@ -4,7 +4,7 @@ from django.db.models import Q
 from apps.core.filters import ActiveFilter, RecordFilter, choice_field
 from apps.licensing.models import AssetSource, Licence
 from apps.taxonomy.models import Category, Tag, VehicleType
-from services import licensing
+from services import families, licensing
 
 from .models import Asset, ImportItem, ImportJob
 
@@ -69,6 +69,12 @@ class AssetFilter(RecordFilter):
     cleared = choice_field("Cleared for", licensing.Use.choices)
     flagged = choice_field("Warnings", [("yes", "Has warnings"), ("no", "None")])
     job = record_field("Import", ImportJob.objects.all())
+    # Filters apply in this order, so this picks one file out of those the others left.
+    show = forms.ChoiceField(
+        label="Show",
+        choices=[("", "Every file"), ("icons", "One file per icon")],
+        required=False,
+    )
     sorts = {
         "newest": ("Newest", ["-created_at", "-pk"]),
         "oldest": ("Oldest", ["created_at", "pk"]),
@@ -79,6 +85,8 @@ class AssetFilter(RecordFilter):
     lookups = {"category": "variant__concept__category", "licence": "assetlicence__licence"}
 
     def apply_one(self, queryset, name, value):
+        if name == "show":
+            return families.one_each(queryset)
         if name == "concept":
             return queryset.filter(variant__isnull=value == "no")
         if name == "vehicle_type":

@@ -63,11 +63,30 @@ admin, or with `manage.py changepassword <username>`.
 1. **Upload** files, a folder or a ZIP. SVG, PNG, JPEG, WebP and GIF are accepted. A file that is
    already in the library is reported and changes nothing.
 2. **Review** each new icon: say which concept it shows, then approve or reject it. Suggestions come
-   from names only and are never applied for you.
+   from names only and are never applied for you. Its other designs, such as Solid and Colour, follow.
 3. **Record its licence.** An admin verifies the licence's terms once, then verifies that it really
    covers each icon. Until both are done, the icon isn't cleared for any use.
 
 Tick several icons in the library to do any of this in bulk.
+
+### Icons with several designs
+
+Files with the same name in the same pack are designs of one icon. The pack and the design are read
+from the folders: `weather-all-svg/line/fog.svg`, `weather-all-svg/solid/fog.svg` and
+`weather-color-svg/fog.svg` are Line, Solid and Colour versions of "Fog".
+
+- A concept or a decision on one design applies to the others. Untick the box next to the buttons to
+  change one file only. A rejected design, or one with a different concept, is never changed.
+- A design uploaded later gets the concept, and the approval if the icon is already approved. The
+  upload's page says which files that was, and why any of them still wait.
+- Licences, sources and tags are still set per file.
+- Wrongly grouped? Use **Separate** or **Group as one icon** in the library.
+
+**To finish a whole pack:** search the library for its folder name, such as `iconpantry-weather`, and
+set **Show** to "One file per icon". Look through the icons, tick **All**, choose **Create concepts
+from names**, pick a category and tick **Approve them too**.
+
+### Describing many icons from a file
 
 To describe many icons at once, include a CSV, JSON or Excel file with a "File" column in the upload.
 The upload page lists its columns. For icons already in the library, export them to Excel, edit the

@@ -1,0 +1,10 @@
+{% comment %}The other designs of `asset`. Set `queue` to stay in the review queue.{% endcomment %}
+<h2 class="h6">{% if others %}Designs of this icon{% else %}This icon has one design{% endif %}</h2>
+{% if others %}
+<div class="design-grid mb-3">
+  <div class="card asset-card border-primary" aria-current="true">{% include "assets/_thumbnail.html" %}<div class="card-body p-2"><div class="small fw-semibold">{{ asset.design }}</div><div class="small text-body-secondary">Shown here</div></div></div>
+  {% for other in others %}
+  <a class="card asset-card text-decoration-none text-body" href="{% if queue %}{% url 'assets:asset_update' other.pk %}?queue=1{% else %}{{ other.get_absolute_url }}{% endif %}">{% include "assets/_thumbnail.html" with asset=other %}<div class="card-body p-2"><div class="small fw-semibold">{{ other.design }}{% if other.warnings %} <i class="bi bi-exclamation-triangle text-warning" role="img" aria-label="Has warnings"></i>{% endif %}</div><div class="small text-body-secondary text-truncate">{{ other.get_format_display }}{% if other.concept and other.concept != asset.concept %} · {{ other.concept }}{% endif %}</div><div class="mt-1">{% include "assets/_status_badge.html" with asset=other %}</div></div></a>
+  {% endfor %}
+</div>
+{% endif %}

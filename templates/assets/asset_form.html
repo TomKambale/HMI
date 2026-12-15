@@ -4,10 +4,10 @@
 <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ list_url }}">Assets</a></li><li class="breadcrumb-item"><a href="{{ asset.get_absolute_url }}">{{ asset }}</a></li><li class="breadcrumb-item active" aria-current="page">{% if in_queue %}Review{% else %}Edit{% endif %}</li></ol></nav>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h3 mb-0">{{ asset }} <span class="fs-6 align-middle">{% include "assets/_status_badge.html" %}</span></h1>
-  {% if in_queue %}<span class="text-body-secondary">{{ waiting }} awaiting review <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ skip_url }}">Skip</a></span>{% endif %}
+  {% if in_queue %}<span class="text-body-secondary">{{ waiting.0 }} icon{{ waiting.0|pluralize }} awaiting review ({{ waiting.1 }} file{{ waiting.1|pluralize }}) <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ skip_url }}">Skip</a></span>{% endif %}
 </div>
 <div class="row g-4">
-  <div class="col-lg-5">{% include "assets/_large_preview.html" %}{% include "assets/_file_facts.html" %}</div>
+  <div class="col-lg-5">{% include "assets/_large_preview.html" %}{% include "assets/_designs.html" with queue=in_queue %}{% include "assets/_file_facts.html" %}</div>
   <div class="col-lg-7">
     {% if suggestions %}
     <div class="mb-3">
@@ -18,6 +18,7 @@
     <form method="post" novalidate>
       {% csrf_token %}
       {% include "components/form_fields.html" %}
+      {% if others %}<div class="mb-3">{% include "assets/_follow.html" with label="Apply the concept and decision to its other designs too" %}</div>{% endif %}
       <div class="d-flex flex-wrap gap-2">
         {% if perms.assets.review_asset and asset.status != "approved" %}<button class="btn btn-success" name="decision" value="approved">Save and approve</button>{% endif %}
         <button class="btn btn-primary">Save</button>

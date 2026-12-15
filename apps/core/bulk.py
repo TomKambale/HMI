@@ -77,6 +77,7 @@ class BulkActionView(PermissionRequiredMixin, View):
                     "action": self.action,
                     "total": total,
                     "affected": self.count(total),
+                    "also": self.also_affected(rows),
                     "sample": rows[:24],
                     "ids": request.POST.getlist("ids"),
                     "everything": everything,
@@ -93,6 +94,10 @@ class BulkActionView(PermissionRequiredMixin, View):
         self._list.setup(self.request, **self.kwargs)
         self._list.request.GET = QueryDict(query)
         return self._list.get_queryset()
+
+    def also_affected(self, rows):
+        """A sentence about records that change along with the selected ones, if any."""
+        return ""
 
     def count(self, number):
         return f"{number:,} {self.noun[number != 1]}"

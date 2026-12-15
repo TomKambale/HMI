@@ -11,7 +11,7 @@
   </div>
 </div>
 <div class="row g-4">
-  <div class="col-lg-5">{% include "assets/_large_preview.html" %}{% include "assets/_file_facts.html" %}</div>
+  <div class="col-lg-5">{% include "assets/_large_preview.html" %}{% include "assets/_designs.html" %}{% include "assets/_file_facts.html" %}</div>
   <div class="col-lg-7">
     {% if perms.assets.review_asset or perms.licensing.verify_assetlicence %}
     <form method="post" action="{% url 'assets:bulk' %}" class="d-flex flex-wrap gap-2 mb-3">
@@ -22,6 +22,8 @@
         {% if asset.status != "pending" %}<button class="btn btn-outline-secondary" name="action" value="pending">Return to review</button>{% endif %}
       {% endif %}
       {% if perms.licensing.verify_assetlicence and asset.licence_link and asset.licence_link.verification_status != "verified" %}<button class="btn btn-outline-success" name="action" value="verify"{% if not asset.licence_link.licence.is_verified %} disabled{% endif %}>Verify licence</button>{% endif %}
+      {% if others and can_change %}<button class="btn btn-outline-secondary" name="action" value="separate">Separate from its other designs</button>{% endif %}
+      {% if others and perms.assets.review_asset %}<div class="w-100">{% include "assets/_follow.html" with follow=True label="Apply the decision to its other designs too" %}</div>{% endif %}
     </form>
     {% if not asset.variant %}<p class="small text-body-secondary">Choose a concept before approving it.</p>{% endif %}
     {% endif %}

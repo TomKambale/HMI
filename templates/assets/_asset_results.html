@@ -2,7 +2,7 @@
 <form method="post" action="{% url 'assets:bulk' %}" data-select>
   {% csrf_token %}<input type="hidden" name="query" value="{{ selection_query }}">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-    <span class="small text-body-secondary">{{ paginator.count }} {% if paginator.count == 1 %}icon{% else %}icons{% endif %}{% if query or filtering %} found{% endif %}</span>
+    <span class="small text-body-secondary">{{ paginator.count }} {% if one_each %}icon{% else %}file{% endif %}{{ paginator.count|pluralize }}{% if query or filtering %} found{% endif %}</span>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <a class="btn btn-sm btn-link" href="{{ export_url }}{% querystring page=None %}"><i class="bi bi-download" aria-hidden="true"></i> Export to Excel</a>
       {% include "assets/_preview_switch.html" %}
@@ -22,8 +22,11 @@
     {% endif %}
     <button class="btn btn-sm btn-outline-primary" name="action" value="edit">Edit</button>
     {% if perms.assets.add_iconconcept %}<button class="btn btn-sm btn-outline-primary" name="action" value="concepts">Create concepts from names</button>{% endif %}
+    <button class="btn btn-sm btn-outline-secondary" name="action" value="group">Group as one icon</button>
+    <button class="btn btn-sm btn-outline-secondary" name="action" value="separate">Separate</button>
     {% if perms.licensing.verify_assetlicence %}<button class="btn btn-sm btn-outline-success" name="action" value="verify">Verify licence</button>{% endif %}
     {% if can_delete %}<button class="btn btn-sm btn-outline-danger" name="action" value="delete">Delete</button>{% endif %}
+    <div class="w-100 small">{% include "assets/_follow.html" with follow=True label="Apply concepts and decisions to their other designs too" %}</div>
   </div>
   {% endif %}
   {% if view_mode == "list" %}
@@ -35,7 +38,7 @@
       <tr>
         {% if can_change %}<td><input class="form-check-input" type="checkbox" name="ids" value="{{ asset.pk }}" aria-label="Select {{ asset }}"></td>{% endif %}
         <td class="table-thumb">{% include "assets/_thumbnail.html" %}</td>
-        <td><a href="{{ asset.get_absolute_url }}">{{ asset }}</a>{% if asset.warnings %} <i class="bi bi-exclamation-triangle text-warning" title="Has warnings" role="img" aria-label="Has warnings"></i>{% endif %}<div class="small text-body-secondary text-break">{{ asset.original_name }}</div></td>
+        <td><a href="{{ asset.get_absolute_url }}">{{ asset }}</a>{% if asset.warnings %} <i class="bi bi-exclamation-triangle text-warning" title="Has warnings" role="img" aria-label="Has warnings"></i>{% endif %}<div class="small text-body-secondary text-break">{{ asset.original_name }}</div>{% if asset.designs|length > 1 %}<div class="small text-body-secondary">Designs: {{ asset.designs|join:", " }}</div>{% endif %}</td>
         <td>{% if asset.variant %}{{ asset.variant.concept }}<div class="small text-body-secondary">{{ asset.variant.name }} · {{ asset.variant.concept.category }}</div>{% else %}<span class="text-body-secondary">Not decided</span>{% endif %}</td>
         <td>{{ asset.get_format_display }}</td><td class="text-nowrap">{{ asset.dimensions }}<div class="small text-body-secondary">{{ asset.size|filesizeformat }}</div></td>
         <td>{{ asset.source|default:"" }}</td>
@@ -55,6 +58,7 @@
         <div class="card-body p-2">
           <div class="text-truncate fw-semibold small" title="{{ asset }}">{{ asset }}</div>
           <div class="text-truncate small text-body-secondary">{% if asset.variant %}{{ asset.variant }}{% else %}No concept yet{% endif %}</div>
+          {% if asset.designs|length > 1 %}<div class="text-truncate small text-body-secondary" title="Designs: {{ asset.designs|join:', ' }}">{{ asset.designs|join:", " }}</div>{% endif %}
           <div class="d-flex flex-wrap gap-1 mt-1"><span class="badge text-bg-light border">{{ asset.get_format_display }}</span>{% include "assets/_status_badge.html" %}{% include "assets/_licence_badge.html" %}</div>
         </div>
       </a>

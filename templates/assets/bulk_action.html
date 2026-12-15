@@ -2,3 +2,4 @@
 {% block sample %}
 <div class="d-flex flex-wrap gap-2 mb-3">{% for asset in sample %}<span class="table-thumb" title="{{ asset }}">{% include "assets/_thumbnail.html" %}</span>{% endfor %}{% if total > 24 %}<span class="align-self-center text-body-secondary">and {{ total|add:"-24" }} more</span>{% endif %}</div>
 {% endblock %}
+{% block carried %}{% if request.POST.follow %}<input type="hidden" name="follow" value="1">{% endif %}{% endblock %}

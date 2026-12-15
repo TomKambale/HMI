@@ -59,9 +59,7 @@ class ConceptAlias(models.Model):
 
 class AssetVariant(TimeStampedModel):
     concept = models.ForeignKey(IconConcept, on_delete=models.PROTECT, related_name="variants")
-    name = models.CharField(
-        "design", max_length=120, help_text="Such as Standard, Outline or Filled."
-    )
+    name = models.CharField("design", max_length=120, help_text="Such as Line, Solid or Colour.")
     normalised_name = models.CharField(max_length=140, editable=False)
     description = models.TextField(blank=True)
 
@@ -119,6 +117,9 @@ class Asset(TimeStampedModel):
         max_length=10, choices=Status, default=Status.PENDING, editable=False, db_index=True
     )
 
+    # Files with the same text here are designs of one icon. See services.families.
+    family = models.CharField(max_length=500, editable=False)
+
     # Facts about the file. Set once, on import.
     sha256 = models.CharField("SHA-256", max_length=64, unique=True, editable=False)
     original_name = models.CharField(max_length=500, editable=False)
@@ -149,7 +150,11 @@ class Asset(TimeStampedModel):
     class Meta:
         ordering = ["-created_at", "-pk"]
         permissions = [("review_asset", "Can approve and reject assets")]
-        indexes = [models.Index(fields=["-created_at", "-id"]), models.Index(fields=["name"])]
+        indexes = [
+            models.Index(fields=["-created_at", "-id"]),
+            models.Index(fields=["name"]),
+            models.Index(fields=["family", "id"]),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=~Q(status="approved") | Q(variant__isnull=False),
@@ -160,8 +165,17 @@ class Asset(TimeStampedModel):
     def __str__(self):
         return self.name
 
+    def save(self, **kwargs):
+        self.family = self.family or self.own_family
+        super().save(**kwargs)
+
     def get_absolute_url(self):
         return reverse("assets:asset_detail", args=[self.pk])
+
+    @property
+    def own_family(self):
+        """The family of a file that isn't grouped with any other."""
+        return f"file:{self.sha256}"
 
     @property
     def concept(self):

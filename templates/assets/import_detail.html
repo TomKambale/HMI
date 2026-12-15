@@ -14,4 +14,5 @@
 </div>
 {% endif %}
 <p class="d-flex flex-wrap gap-2">{% for outcome, total in totals %}<a class="badge fs-6 text-decoration-none {% include 'assets/_outcome_class.html' %}" href="?outcome={{ outcome.value }}">{{ outcome.label }}: {{ total }}</a>{% endfor %}</p>
+{% if automatic %}<p>{{ automatic }} file{{ automatic|pluralize }} {{ automatic|pluralize:"was,were" }} approved automatically, because another design of the same icon was already approved. <a href="?q=approved+automatically">See which</a></p>{% endif %}
 {% endblock %}

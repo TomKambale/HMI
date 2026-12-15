@@ -122,7 +122,8 @@ _DETAILS = (
     Column(
         "concept",
         "Concept",
-        "The name, or another name, of an existing concept.",
+        "The name, or another name, of an existing concept. The icon's other designs get it too, if"
+        " they have none.",
         example="ABS warning",
         convert=_by_name_or_alias(IconConcept, ConceptAlias, "concept", "concept"),
         export=lambda obj: obj.concept.name if obj.concept else "",
@@ -131,7 +132,7 @@ _DETAILS = (
         "design",
         "Design",
         "Which drawing of the concept this is. Left empty, it is worked out from the file name.",
-        example="Outline",
+        example="Line",
         also_accept=("Variant", "Style"),
         export=lambda obj: obj.variant.name if obj.variant else "",
     ),

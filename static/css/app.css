@@ -54,3 +54,5 @@ input[type="file"].visually-hidden:focus-visible + label, .drop-zone:focus-withi
 
 /* Keeps screen-reader labels inside the scrolling area, or they widen the page on phones. */
 .table-responsive { position: relative; }
+.design-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .5rem; }
+.design-grid .badge { white-space: normal; text-align: left; }

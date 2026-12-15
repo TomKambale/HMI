@@ -9,7 +9,7 @@ from apps.projects.models import Project
 from apps.requirements.models import ProjectRequirement, RequirementImport
 from apps.taxonomy.models import Category, Tag, TermSynonym, VehicleType
 
-from . import licensing
+from . import families, licensing
 
 
 def summary(user):
@@ -61,8 +61,8 @@ def summary(user):
     if user.has_perm("assets.view_asset"):
         by_status = dict(Asset.objects.order_by().values_list("status").annotate(Count("pk")))
         context["asset_stats"] = [
-            ("Awaiting review", by_status.get("pending", 0), "status=pending"),
-            ("Approved", by_status.get("approved", 0), "status=approved"),
+            ("Icons awaiting review", families.count_waiting()[0], "status=pending&show=icons"),
+            ("Approved files", by_status.get("approved", 0), "status=approved"),
             (
                 "Licence not verified",
                 Asset.objects.exclude(licensing.cleared_for(licensing.Use.INTERNAL)).count(),

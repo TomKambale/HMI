@@ -45,6 +45,29 @@ A **concept** is what a symbol means, a **design** is one drawing of it, and an 
 An asset has no design until a person says what it shows, and the database refuses to approve it
 before that. Changing what an approved asset shows sends it back to review.
 
+### Designs of one icon
+
+`Asset.family` holds the same text for every file that is a design of one icon. `names.family_key`
+builds it from the path: the pack's folders without words such as "line", "svg" or "all", then the
+icon's name. If no folder names a pack, only files from the same upload can match. People can correct
+the groups. `services/families.py` answers which files belong together, and `services/assets.py`
+applies these rules:
+
+- A concept goes to the other designs that have none, or that had the same one as the chosen file.
+- A decision goes to the other designs with the same concept that were at the same stage. Rejecting an
+  approved file affects that file only.
+- A design uploaded later is approved by itself only if its approved siblings agree on the concept,
+  none was rejected, the file has no warnings, it isn't a second drawing of the same design, and the
+  uploader may approve. Otherwise it waits.
+- Rows in Excel and details files only fill in missing concepts. They never approve anything.
+- Licences never spread, because each file's licence has to be checked.
+
+The same file is stored once, so if two icons share a drawing, it belongs to whichever came first.
+
+**For the matching phase:** each project will have a preferred design, which can be changed for a
+single icon. Having several approved designs doesn't make a match ambiguous; only an icon without the
+preferred design asks for a choice.
+
 ### Uploading
 
 `services/asset_import/` handles files. `formats.py` has a registry of formats, so supporting another

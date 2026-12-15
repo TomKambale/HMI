@@ -4,7 +4,7 @@ from apps.core.forms import ActiveChoicesMixin, AliasFormMixin, BootstrapFormMix
 from apps.core.text import normalise
 from apps.licensing.models import AssetSource, Licence
 from apps.taxonomy.models import Category, Tag, VehicleType
-from services.asset_import.names import STANDARD, read_name
+from services import families
 
 from .models import Asset, AssetVariant, ConceptAlias, IconConcept, ImportJob
 
@@ -69,7 +69,7 @@ class AssetForm(ActiveChoicesMixin, BootstrapFormMixin, forms.ModelForm):
         IconConcept.objects.all(), required=False, empty_label="Not decided yet"
     )
     design = forms.CharField(
-        max_length=120, required=False, help_text="Such as Standard, Outline or Filled."
+        max_length=120, required=False, help_text="Such as Line, Solid or Colour."
     )
     licence = forms.ModelChoiceField(
         Licence.objects.all(), required=False, empty_label="Not recorded"
@@ -101,7 +101,7 @@ class AssetForm(ActiveChoicesMixin, BootstrapFormMixin, forms.ModelForm):
         variant = instance.variant
         current = {
             "concept": variant.concept_id if variant else None,
-            "design": variant.name if variant else read_name(instance.original_name).design,
+            "design": families.design_of(instance),
             "licence": link.licence_id if link else None,
             "evidence": link.evidence if link else "",
         }
@@ -121,7 +121,9 @@ class BulkEditForm(ActiveChoicesMixin, BootstrapFormMixin, forms.Form):
         IconConcept.objects.all(), required=False, empty_label="Leave as it is"
     )
     design = forms.CharField(
-        max_length=120, required=False, initial=STANDARD, help_text="Used only with a concept."
+        max_length=120,
+        required=False,
+        help_text="Used only with a concept. Leave empty to keep each file's own, such as Line.",
     )
     source = forms.ModelChoiceField(
         AssetSource.objects.all(), required=False, empty_label="Leave as it is"
@@ -143,6 +145,11 @@ class BulkEditForm(ActiveChoicesMixin, BootstrapFormMixin, forms.Form):
 class NameConceptsForm(ActiveChoicesMixin, BootstrapFormMixin, forms.Form):
     category = forms.ModelChoiceField(
         Category.objects.all(), help_text="For any concepts that have to be created."
+    )
+    approve = forms.BooleanField(
+        label="Approve them too",
+        required=False,
+        help_text="Only if you have looked at them. Rejected icons stay rejected.",
     )
 
 

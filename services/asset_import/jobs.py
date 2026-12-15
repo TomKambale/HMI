@@ -14,11 +14,11 @@ from django.db.models import F, Q, Sum
 
 from apps.assets.models import Asset, ImportItem, ImportJob, ImportTask
 from apps.licensing.models import AssetLicence
-from services import audit, bulk_import
+from services import assets, audit, bulk_import
 
 from . import archives, formats, manifests, storage
 from .errors import FileRejected
-from .names import clean_path, read_name
+from .names import clean_path, family_key, read_name
 
 Outcome = ImportItem.Outcome
 IMAGE_EXTENSIONS = {".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif"}
@@ -116,10 +116,12 @@ class _Importer:
             try:
                 with transaction.atomic():
                     asset = self._create(path, data, sha256, found)
+                    inherited = assets.inherit(asset, self.actor)
             except IntegrityError:  # another upload added the same file a moment ago
                 existing = Asset.objects.get(sha256=sha256)
             else:
-                _note(self.job, path, Outcome.ADDED, " ".join(found.warnings), asset)
+                notes = [*found.warnings, *filter(None, [inherited])]
+                _note(self.job, path, Outcome.ADDED, " ".join(notes), asset)
                 return
         message = f"Same file as “{existing.name}”, which was not changed."
         _note(self.job, path, Outcome.DUPLICATE, message, existing)
@@ -128,6 +130,7 @@ class _Importer:
         asset = Asset(
             name=read_name(path).name,
             original_name=path,
+            family=family_key(path, self.job.pk),
             sha256=sha256,
             size=len(data),
             format=found.format,
