@@ -48,8 +48,9 @@ class ImportSpec:
     form_class: type
     columns: tuple[Column, ...]
     key_field: str  # column that identifies a record
+    also_keyed_by: tuple[str, ...] = ()  # more columns, if the first isn't enough
     key_lookup: str = ""  # model field holding its normalised form
-    find: Callable | None = None  # or a function from the key text to a record or None
+    find: Callable | None = None  # or a function from a row's cells to a record or None
     update_only: bool = False  # the records come from elsewhere; a file can only change them
     save: Callable = records.save_form
     # Optionally reorders rows so each one comes after the rows it depends on.
@@ -59,10 +60,22 @@ class ImportSpec:
     def model(self):
         return self.form_class._meta.model
 
-    def find_record(self, text):
+    def row_name(self, cells):
+        """What a row is called in messages."""
+        names = (cells.get(field, "") for field in (self.key_field, *self.also_keyed_by))
+        return " ".join(name for name in names if name)
+
+    def row_key(self, cells):
+        """Two rows with the same key describe the same record."""
+        key = tuple(
+            normalise(cells.get(field, "")) for field in (self.key_field, *self.also_keyed_by)
+        )
+        return key if key[0] else None
+
+    def find_record(self, cells):
         if self.find:
-            return self.find(text)
-        key = normalise(text)
+            return self.find(cells)
+        key = normalise(cells.get(self.key_field, ""))
         return self.model.objects.filter(**{self.key_lookup: key}).first() if key else None
 
 
@@ -156,14 +169,13 @@ def _run(spec, rows, actor, update_existing, source):
     update_existing = update_existing or spec.update_only
     results, first_seen = [], {}
     for row in spec.order(rows):
-        name = row["cells"].get(spec.key_field, "")
-        key = normalise(name)
+        name, key = spec.row_name(row["cells"]), spec.row_key(row["cells"])
         if key and key in first_seen:
             error = f"Same as row {first_seen[key]}."
             results.append(RowResult(row["number"], name, Outcome.ERROR, errors=[error]))
             continue
         first_seen[key] = row["number"]
-        instance = spec.find_record(name)
+        instance = spec.find_record(row["cells"])
         if instance is None and spec.update_only:
             error = f"There is no {spec.model._meta.verbose_name} “{name}” to update."
             results.append(RowResult(row["number"], name, Outcome.ERROR, errors=[error]))
@@ -177,7 +189,7 @@ def _run(spec, rows, actor, update_existing, source):
 def import_row(spec, row, instance, actor, source):
     """Apply one row to a record, or to a new one if `instance` is None."""
     number = row["number"]
-    name = str(instance) if spec.update_only else row["cells"].get(spec.key_field, "")
+    name = str(instance) if spec.update_only else spec.row_name(row["cells"])
     data, errors = _current_values(spec, instance), []
     for column in spec.columns:
         text = row["cells"].get(column.field, "")
@@ -221,8 +233,8 @@ def _current_values(spec, instance):
 def template_workbook(spec):
     """An empty file with the right headings, plus a sheet explaining each column."""
     notes = [(column.heading, _help_text(column)) for column in spec.columns]
-    return spreadsheets.build_workbook(
-        _title(spec), [column.heading for column in spec.columns], [], notes
+    return spreadsheets.build_template(
+        _title(spec), [column.heading for column in spec.columns], notes
     )
 
 

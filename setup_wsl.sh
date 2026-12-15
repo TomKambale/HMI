@@ -62,3 +62,11 @@ EOF
 echo
 echo "Done. Python: $(./.venv/bin/python --version)  |  Postgres: $(psql --version)"
 echo "Note: after restarting WSL, run 'sudo service postgresql start' if Postgres is not running."
+
+
+
+
+
+ sudo service postgresql start                                                                                                                                                                                  [ OK ] 
+ python3 -m venv .venv
+ .venv/bin/python manage.py runserver

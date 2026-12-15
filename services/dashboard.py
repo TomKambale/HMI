@@ -1,10 +1,12 @@
-"""Live figures for the dashboard. Later phases add projects and packages."""
+"""Live figures for the dashboard. Later phases add matching results and packages."""
 
 from django.db.models import Count
 
 from apps.assets.models import Asset, IconConcept, ImportJob
 from apps.core.models import AuditLog
 from apps.licensing.models import AssetSource, Licence
+from apps.projects.models import Project
+from apps.requirements.models import ProjectRequirement, RequirementImport
 from apps.taxonomy.models import Category, Tag, TermSynonym, VehicleType
 
 from . import licensing
@@ -12,6 +14,8 @@ from . import licensing
 
 def summary(user):
     stats = [
+        ("Projects", "kanban", "projects:project_list", Project.objects.filter(is_active=True)),
+        ("Requirements", "list-check", "projects:project_list", ProjectRequirement.objects.all()),
         ("Assets", "images", "assets:asset_list", Asset.objects.all()),
         (
             "Concepts",
@@ -42,6 +46,18 @@ def summary(user):
         if user.has_perm(f"{queryset.model._meta.app_label}.view_{queryset.model._meta.model_name}")
     ]
     context = {"stats": visible}
+    if user.has_perm("projects.view_project"):
+        context["recent_projects"] = (
+            Project.objects.filter(is_active=True)
+            .annotate(requirement_count=Count("requirements"))
+            .order_by("-created_at", "-pk")[:5]
+        )
+    if user.has_perm("requirements.add_projectrequirement"):
+        context["unsaved_lists"] = (
+            RequirementImport.objects.filter(status=RequirementImport.Status.OPEN, created_by=user)
+            .select_related("project")
+            .defer("table", "problems")[:5]
+        )
     if user.has_perm("assets.view_asset"):
         by_status = dict(Asset.objects.order_by().values_list("status").annotate(Count("pk")))
         context["asset_stats"] = [

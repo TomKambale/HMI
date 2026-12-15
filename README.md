@@ -3,8 +3,9 @@
 A Django application for collecting vehicle dashboard icons, matching them to a project's
 requirements, and packaging the result. The full specification is in [docs/SPEC.md](docs/SPEC.md).
 
-**Status:** Phase 3 (icon library) of 9. You can upload icons, describe and review them, record their
-licences, and search the library. Projects and requirements arrive in Phase 4.
+**Status:** Phase 4 (projects and requirements) of 9. You can build the icon library, create projects
+and upload the list of icons each one needs. Matching those lists against the library arrives in
+Phase 5.
 
 ## Set up
 
@@ -44,8 +45,9 @@ Settings are read from `.env`, which is never committed. [.env.example](.env.exa
 |---|---|---|---|
 | View and export everything except users and the audit log | Yes | Yes | Yes |
 | Upload icons, describe, approve and reject them | | Yes | Yes |
+| Create projects, upload requirement lists, edit requirements | | Yes | Yes |
 | Add and edit concepts, designs, references, licences and sources | | Yes | Yes |
-| Bulk upload concepts and icon details from Excel | | Yes | Yes |
+| Bulk upload projects, concepts, icon details, licences and sources from Excel | | Yes | Yes |
 | Edit the taxonomy, verify licences, delete anything, manage users, read the audit log | | | Yes |
 
 Admins get every permission in every module automatically. Three safeguards still apply to them:
@@ -79,9 +81,28 @@ file, and use **Update from Excel**.
 If an upload is interrupted, open it under **Imports** and choose **Finish it**. This works once the
 ZIP itself has arrived; files that hadn't been sent need uploading again.
 
+## Projects and their requirements
+
+1. Create a project. A new version of a dashboard is a project of its own.
+2. Choose **Upload list** and give it an Excel (`.xlsx`, first sheet), CSV, JSON or text file, or paste
+   the list. One icon name per line is enough. Blank Excel and CSV templates are on that page.
+3. Check which column holds what, and what each row will do. Nothing is saved until you choose to.
+
+A list can hold up to 2,000 rows and 5 MB.
+
+- **Uploading a list again** recognises requirements by their ID, or by name if a row has no ID. They
+  are left alone unless you tick the box to update them.
+- **Rows that can't be used**, such as a repeated ID or a missing name, are left out and listed.
+- **Entries worth a look** are saved and marked "Needs attention": an unknown category or vehicle type,
+  a name that says nothing ("Warning light"), one that may be several icons ("High/low beam"), or a
+  name used twice. Fix them, or mark them as checked.
+
+Each project keeps every list as it was uploaded, and a history of all changes.
+
 ## Bulk upload from Excel
 
-Categories, vehicle types, tags, synonyms and concepts each have a **Bulk upload** button.
+Projects, categories, vehicle types, tags, synonyms, concepts, licences and sources each have a
+**Bulk upload** button. Licences always arrive unverified.
 
 1. Download the blank template, or export the current table and edit that.
 2. Upload the `.xlsx` file. A preview shows what each row would do, and nothing is saved yet.

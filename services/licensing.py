@@ -18,11 +18,11 @@ class VerificationError(Exception):
 
 
 @transaction.atomic
-def save_licence(form, actor):
+def save_licence(form, actor, note=None):
     licence = form.instance
     was_verified = licence.is_verified
     terms_changed = bool(set(form.changed_data) & set(Licence.TERMS_FIELDS))
-    licence = records.save_form(form, actor)
+    licence = records.save_form(form, actor, note=note)
     if was_verified and terms_changed:
         _clear_verification(licence)
         audit.record(actor, audit.Action.UNVERIFY, licence, {"Reason": [None, "Terms were edited"]})

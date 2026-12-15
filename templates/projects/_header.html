@@ -1,0 +1,14 @@
+{# Title and tabs shared by every page of one project. Expects project and tab. #}
+<nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'projects:project_list' %}">Projects</a></li>{% if tab == "overview" %}<li class="breadcrumb-item active" aria-current="page">{{ project }}</li>{% else %}<li class="breadcrumb-item"><a href="{{ project.get_absolute_url }}">{{ project }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ page_title }}</li>{% endif %}</ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <h1 class="h3 mb-0">{{ project }}{% if not project.is_active %} <span class="badge text-bg-secondary fs-6 align-middle">Archived</span>{% endif %}</h1>
+  <div class="d-flex flex-wrap gap-2">
+    {% if perms.requirements.add_projectrequirement %}<a class="btn btn-outline-primary" href="{% url 'requirements:requirement_create' project.pk %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add requirement</a><a class="btn btn-primary" href="{% url 'requirements:upload' project.pk %}"><i class="bi bi-upload" aria-hidden="true"></i> Upload list</a>{% endif %}
+  </div>
+</div>
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link{% if tab == 'overview' %} active{% endif %}" href="{{ project.get_absolute_url }}"{% if tab == 'overview' %} aria-current="page"{% endif %}>Overview</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'requirements' %} active{% endif %}" href="{% url 'requirements:requirement_list' project.pk %}"{% if tab == 'requirements' %} aria-current="true"{% endif %}>Requirements</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'uploads' %} active{% endif %}" href="{% url 'requirements:import_list' project.pk %}"{% if tab == 'uploads' %} aria-current="true"{% endif %}>Uploads</a></li>
+  <li class="nav-item"><a class="nav-link{% if tab == 'history' %} active{% endif %}" href="{% url 'projects:history_list' project.pk %}"{% if tab == 'history' %} aria-current="true"{% endif %}>History</a></li>
+</ul>

@@ -29,6 +29,8 @@ INSTALLED_APPS = [
     "apps.licensing",
     "apps.assets",
     "apps.references",
+    "apps.projects",
+    "apps.requirements",
 ]
 
 MIDDLEWARE = [

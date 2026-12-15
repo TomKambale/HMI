@@ -33,6 +33,8 @@ data, so the result can differ if someone made changes in between.
 | `taxonomy` | Category and its aliases, VehicleType, Tag, TermSynonym |
 | `licensing` | Licence, AssetSource, AssetLicence |
 | `assets` | IconConcept and its aliases, AssetVariant (shown as "design"), Asset, ApprovalRecord, ImportJob, ImportTask, ImportItem |
+| `projects` | Project |
+| `requirements` | ProjectRequirement, RequirementImport |
 | `references` | OEMReference: citations only, never the documents or their artwork |
 
 Each later phase adds the apps it needs.
@@ -65,6 +67,24 @@ Two separate checks are needed: the licence's terms are recorded correctly, and 
 this icon. `services/licensing.py` then decides whether an asset is cleared for internal use,
 production dashboards or redistribution. Unknown permissions never count as yes, and OEM references
 are cleared for internal use at most. Approval and licensing are independent.
+
+## Requirement lists
+
+`services/requirements/` reads a list into rows of text, guesses the heading row and columns, and
+stores that as an open `RequirementImport`. `imports.plan` then works out what each row would do. The
+preview shows the plan, and saving makes a fresh plan and stores it in a few queries. Saving is
+refused if the column settings have changed since the preview was shown.
+
+- Categories and vehicle types are only recognised by their exact names, ignoring case, punctuation
+  and a plural "s". Anything else keeps the text as written and waits for a person.
+- Requirements without a vehicle type use the project's.
+- Files keep their rows even when columns aren't used, so the original list is never lost.
+- Audit records carry the project's number, which is how a project's history is found.
+
+Requirement lists don't use `bulk_import.py`, because they come in any layout from outside. Reading CSV,
+JSON and text is shared with icon details files through `services/text_tables.py`.
+
+Actions on selected rows, in any table, extend `BulkActionView` in `apps/core/bulk.py`.
 
 ## Data rules
 
@@ -108,6 +128,7 @@ source-map references were removed.
 | `/` | Dashboard |
 | `/accounts/` | Login, own password, users |
 | `/taxonomy/` | Categories, vehicle types, tags, synonyms |
+| `/projects/` | Projects, requirements, requirement uploads, history |
 | `/library/` | Icons, uploads, imports, concepts, designs |
 | `/references/` | Citations |
 | `/licensing/` | Licences and sources |

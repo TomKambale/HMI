@@ -1,22 +1,16 @@
 from django.urls import path
 
-from apps.core.import_views import bulk_views
-from apps.core.record_urls import record_paths
+from apps.core.record_urls import bulk_paths, record_paths
 
 from . import views
 
 app_name = "assets"
 
-_bulk = bulk_views(views.AssetListView)
-
 urlpatterns = [
     path("assets/", views.AssetListView.as_view(), name="asset_list"),
     path("assets/review/", views.ReviewQueueView.as_view(), name="review"),
-    path("assets/bulk/", views.BulkActionView.as_view(), name="bulk"),
-    path("assets/import/", _bulk["import"].as_view(), name="asset_import"),
-    path("assets/import/confirm/", _bulk["import_confirm"].as_view(), name="asset_import_confirm"),
-    path("assets/import/template/", _bulk["template"].as_view(), name="asset_template"),
-    path("assets/export/", _bulk["export"].as_view(), name="asset_export"),
+    path("assets/bulk/", views.AssetBulkView.as_view(), name="bulk"),
+    *bulk_paths(views.AssetListView, "assets"),
     path("assets/<int:pk>/", views.AssetDetailView.as_view(), name="asset_detail"),
     path("assets/<int:pk>/edit/", views.AssetUpdateView.as_view(), name="asset_update"),
     path("assets/<int:pk>/delete/", views.AssetDeleteView.as_view(), name="asset_delete"),

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ project }}{% endblock %}
+{% block content %}
+{% include "projects/_header.html" %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    {% if summary.total %}
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-outline-secondary" href="{% url 'requirements:requirement_list' project.pk %}">Requirements <span class="badge text-bg-secondary">{{ summary.total }}</span></a>
+        {% if summary.attention %}<a class="btn btn-outline-secondary" href="{% url 'requirements:requirement_list' project.pk %}?attention=yes">Need attention <span class="badge text-bg-warning">{{ summary.attention }}</span></a>{% endif %}
+      </div>
+      <h2 class="h5">By category</h2>
+      <ul class="list-group mb-4">
+        {% for row in summary.by_category %}<li class="list-group-item d-flex justify-content-between"><a href="{% url 'requirements:requirement_list' project.pk %}?{% if row.category %}category={{ row.category }}{% else %}missing=category{% endif %}">{{ row.category__name|default:"No category" }}</a><span>{{ row.total }}</span></li>{% endfor %}
+      </ul>
+    {% else %}
+      <div class="text-center text-body-secondary border rounded p-5 mb-4">No requirements yet.{% if perms.requirements.add_projectrequirement %} <a href="{% url 'requirements:upload' project.pk %}">Upload a list</a> or <a href="{% url 'requirements:requirement_create' project.pk %}">add them one by one</a>.{% endif %}</div>
+    {% endif %}
+    <h2 class="h5">Recent changes</h2>
+    <ul class="list-group">
+      {% for entry in history %}<li class="list-group-item d-flex justify-content-between gap-3"><span>{{ entry.actor_name }} · {{ entry.get_action_display }} {{ entry.content_type.name }} “{{ entry.object_repr }}”</span><span class="text-body-secondary text-nowrap small">{{ entry.created_at|timesince }} ago</span></li>{% empty %}<li class="list-group-item text-body-secondary">Nothing yet.</li>{% endfor %}
+    </ul>
+  </div>
+  <div class="col-lg-5">
+    <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">Details</h2>
+      <div class="d-flex gap-2">{% if can_change %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'projects:project_update' project.pk %}">Edit</a>{% endif %}{% if can_delete %}<a class="btn btn-sm btn-outline-danger" href="{% url 'projects:project_delete' project.pk %}" hx-get="{% url 'projects:project_delete' project.pk %}" hx-target="#modal-content">Delete</a>{% endif %}</div>
+    </div>
+    <dl class="row">
+      <dt class="col-5">Vehicle type</dt><dd class="col-7">{{ project.vehicle_type|default:"Not set" }}</dd>
+      <dt class="col-5">Manufacturer</dt><dd class="col-7">{{ project.manufacturer|default:"Not set" }}</dd>
+      <dt class="col-5">Model</dt><dd class="col-7">{{ project.vehicle_model|default:"Not set" }}</dd>
+      <dt class="col-5">Display</dt><dd class="col-7">{{ project.display_resolution|default:"Not set" }}</dd>
+      <dt class="col-5">Target platform</dt><dd class="col-7">{{ project.get_target_platform_display|default:"Not set" }}</dd>
+      <dt class="col-5">Created</dt><dd class="col-7">{{ project.created_at|date:"j M Y" }}{% if project.created_by %} by {{ project.created_by }}{% endif %}</dd>
+      <dt class="col-5">Description</dt><dd class="col-7">{{ project.description|linebreaksbr|default:"None" }}</dd>
+    </dl>
+    {% if uploads %}
+    <h2 class="h5">Latest uploads</h2>
+    <ul class="list-group">{% for upload in uploads %}<li class="list-group-item d-flex justify-content-between gap-3"><a class="text-break" href="{{ upload.get_absolute_url }}">{{ upload }}</a><span class="small text-body-secondary text-nowrap">{% if upload.status == "open" %}Not saved yet{% else %}{{ upload.added }} added{% endif %}</span></li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

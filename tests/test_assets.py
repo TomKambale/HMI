@@ -214,7 +214,7 @@ def test_everything_means_everything_the_filters_match(client_for, editor):
     other = AssetFactory(name="Horn", variant=VariantFactory())
     data = {"action": "approved", "everything": "on", "query": "q=lamp&page=2"}
     client = client_for(editor)
-    assert "This affects <strong>60</strong>" in client.post(BULK, data).text
+    assert "This affects <strong>60 icons</strong>" in client.post(BULK, data).text
     assert not Asset.objects.filter(status="approved").exists()
     client.post(BULK, {**data, "confirm": "1"})
     assert list(Asset.objects.filter(status="pending")) == [other]

@@ -14,7 +14,13 @@ class NavItem:
 
 
 NAVIGATION = [
-    ("", [NavItem("Dashboard", "speedometer2", "core:dashboard")]),
+    (
+        "",
+        [
+            NavItem("Dashboard", "speedometer2", "core:dashboard"),
+            NavItem("Projects", "kanban", "projects:project_list", "projects.view_project"),
+        ],
+    ),
     (
         "Library",
         [

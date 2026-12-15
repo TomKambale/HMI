@@ -1,0 +1,15 @@
+<table class="table align-middle">
+  <thead><tr><th scope="col">Project</th><th scope="col">Vehicle</th><th scope="col">Display</th><th scope="col">Platform</th><th scope="col">Requirements</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for item in object_list %}
+    <tr>
+      <td><a href="{{ item.get_absolute_url }}">{{ item }}</a>{% if item.description %}<div class="small text-body-secondary">{{ item.description|truncatechars:120 }}</div>{% endif %}</td>
+      <td>{{ item.vehicle_type|default:"" }}{% if item.manufacturer or item.vehicle_model %}<div class="small text-body-secondary">{{ item.manufacturer }} {{ item.vehicle_model }}</div>{% endif %}</td>
+      <td class="text-nowrap">{{ item.display_resolution }}</td><td>{{ item.get_target_platform_display }}</td>
+      <td>{{ item.requirement_count }}</td>
+      <td>{% include "components/active_badge.html" with active=item.is_active %}</td>
+      <td>{% url "projects:project_update" item.pk as edit_url %}{% url "projects:project_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

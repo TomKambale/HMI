@@ -70,6 +70,7 @@ class AuditLog(models.Model):
         APPROVE = "approve", "Approved"
         REJECT = "reject", "Rejected"
         REOPEN = "reopen", "Returned to review"
+        IMPORT = "import", "Imported"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
@@ -81,6 +82,8 @@ class AuditLog(models.Model):
     object_id = models.PositiveBigIntegerField()
     object_repr = models.CharField(max_length=200)
     changes = models.JSONField(default=dict, blank=True)
+    # The project this belongs to, if any. Not a foreign key, so it outlives the project.
+    project_id = models.PositiveBigIntegerField(null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = AppendOnlyQuerySet.as_manager()
@@ -92,6 +95,7 @@ class AuditLog(models.Model):
         indexes = [
             models.Index(fields=["-created_at", "-id"]),
             models.Index(fields=["content_type", "object_id"]),
+            models.Index(fields=["project_id", "-created_at", "-id"]),
         ]
 
     def __str__(self):

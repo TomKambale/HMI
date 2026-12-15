@@ -17,8 +17,13 @@ def record(actor, action, obj, changes=None):
 
 def record_many(actor, action, objects, changes=None):
     """The same entry for many records, in one query."""
+    record_each(actor, action, [(obj, changes) for obj in objects])
+
+
+def record_each(actor, action, pairs):
+    """One entry per (record, changes) pair, in one query."""
     AuditLog.objects.bulk_create(
-        [_entry(actor, action, obj, changes) for obj in objects], batch_size=1000
+        [_entry(actor, action, obj, changes) for obj, changes in pairs], batch_size=1000
     )
 
 
@@ -31,6 +36,7 @@ def _entry(actor, action, obj, changes):
         object_id=obj.pk,
         object_repr=str(obj)[:200],
         changes=changes or {},
+        project_id=getattr(obj, "audit_project_id", None),
     )
 
 

@@ -4,6 +4,8 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.assets.models import Asset, AssetVariant, IconConcept
 from apps.licensing.models import AssetLicence, Licence
+from apps.projects.models import Project
+from apps.requirements.models import ProjectRequirement
 from apps.taxonomy.models import Category
 from services.roles import set_role
 
@@ -66,6 +68,22 @@ class AssetFactory(factory.django.DjangoModelFactory):
     format = "svg"
     size = 100
     original = factory.LazyAttribute(lambda asset: f"original_assets/{asset.sha256}.svg")
+
+
+class ProjectFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Project
+
+    name = factory.Sequence(lambda n: f"Test project {n}")
+
+
+class RequirementFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = ProjectRequirement
+
+    project = factory.SubFactory(ProjectFactory)
+    name = factory.Sequence(lambda n: f"Test requirement {n}")
+    position = factory.Sequence(lambda n: n)
 
 
 def verified_fields():

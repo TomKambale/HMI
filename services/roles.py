@@ -28,17 +28,23 @@ EVERYTHING = "everything"
 
 _LIBRARY = ["iconconcept", "assetvariant", "asset", "importjob"]
 
+_REQUIREMENTS = ["projectrequirement", "requirementimport"]
+
 _VIEWER = (
     _perms("taxonomy", _TAXONOMY, "view")
     | _perms("licensing", [*_LICENSING, "assetlicence"], "view")
     | _perms("assets", [*_LIBRARY, "importitem", "approvalrecord"], "view")
     | _perms("references", ["oemreference"], "view")
+    | _perms("projects", ["project"], "view")
+    | _perms("requirements", _REQUIREMENTS, "view")
 )
 _EDITOR = (
     _VIEWER
     | _perms("licensing", _LICENSING, "add", "change")
     | _perms("assets", _LIBRARY, "add", "change")
     | _perms("references", ["oemreference"], "add", "change")
+    | _perms("projects", ["project"], "add", "change")
+    | _perms("requirements", _REQUIREMENTS, "add", "change")
     | {"assets.review_asset"}
 )
 ROLE_PERMISSIONS = {VIEWER: _VIEWER, EDITOR: _EDITOR, ADMIN: EVERYTHING}

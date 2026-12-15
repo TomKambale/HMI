@@ -5,12 +5,13 @@ from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
 from django.db.models import Count, Q
-from django.http import FileResponse, Http404, HttpResponseRedirect, JsonResponse, QueryDict
+from django.http import FileResponse, Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views import View
 from django.views.generic import DetailView
 
+from apps.core.bulk import BulkActionView, Page
 from apps.core.views import (
     RecordCreateView,
     RecordDeleteView,
@@ -281,15 +282,10 @@ class AssetFileView(PermissionRequiredMixin, View):
         )
 
 
-class BulkActionView(PermissionRequiredMixin, View):
-    """Do one thing to every selected asset.
-
-    The selection is either a list of ids or "everything matching these filters", which is worked
-    out again here. Actions that need more information show a page first.
-    """
-
-    raise_exception = True
-    http_method_names = ["post"]
+class AssetBulkView(BulkActionView):
+    list_view = AssetListView
+    template_name = "assets/bulk_action.html"
+    noun = ("icon", "icons")
     permissions = {
         "approved": "assets.review_asset",
         "rejected": "assets.review_asset",
@@ -300,74 +296,41 @@ class BulkActionView(PermissionRequiredMixin, View):
         "delete": "assets.delete_asset",
     }
     pages = {
-        "edit": ("Edit the selected icons", forms.BulkEditForm, "Save"),
-        "concepts": ("Create concepts from names", forms.NameConceptsForm, "Create"),
-        "rejected": ("Reject the selected icons", forms.RejectForm, "Reject"),
-        "delete": ("Delete the selected icons", None, "Delete"),
+        "edit": Page(
+            "Edit the selected icons",
+            "Save",
+            "Empty fields leave them as they are.",
+            forms.BulkEditForm,
+        ),
+        "concepts": Page(
+            "Create concepts from names",
+            "Create",
+            "Icons that already have a concept are left alone. If a concept with the same name"
+            " exists, it is used. Nothing is approved.",
+            forms.NameConceptsForm,
+        ),
+        "rejected": Page(
+            "Reject the selected icons", "Reject", form_class=forms.RejectForm, danger=True
+        ),
+        "delete": Page(
+            "Delete the selected icons",
+            "Delete",
+            "Their files are deleted too, and this can't be undone.",
+            danger=True,
+        ),
     }
-    # One click is fine for icons picked by hand, but not for the whole library.
     pages_for_everything = {
-        "approved": ("Approve everything found", None, "Approve"),
-        "pending": ("Return everything found to review", None, "Return to review"),
-        "verify": ("Verify the licence of everything found", None, "Verify"),
+        "approved": Page(
+            "Approve everything found", "Approve", "Icons without a concept are skipped."
+        ),
+        "pending": Page("Return everything found to review", "Return to review"),
+        "verify": Page(
+            "Verify the licence of everything found",
+            "Verify",
+            "You are confirming that the recorded licence covers each of them.",
+        ),
     }
-    # These handle icons one by one, so keep a request to a sensible length.
     limits = {"concepts": 1000}
-
-    @property
-    def action(self):
-        return self.request.POST.get("action", "")
-
-    def has_permission(self):
-        permission = self.permissions.get(self.action)
-        return bool(permission) and self.request.user.has_perm(permission)
-
-    def post(self, request):
-        query = request.POST.get("query", "")
-        selected = self._selection(query)
-        total = selected.count()
-        back = f"{reverse('assets:asset_list')}?{QueryDict(query).urlencode()}"
-        if not total:
-            messages.error(request, "Select at least one icon first.")
-            return HttpResponseRedirect(back)
-        if (limit := self.limits.get(self.action)) and total > limit:
-            messages.error(request, f"Select up to {limit:,} icons at a time for this.")
-            return HttpResponseRedirect(back)
-        form = None
-        pages = self.pages
-        if "everything" in request.POST:
-            pages = pages | self.pages_for_everything
-        if self.action in pages:
-            title, form_class, button = pages[self.action]
-            confirmed = "confirm" in request.POST
-            form = form_class(request.POST if confirmed else None) if form_class else None
-            if not confirmed or (form and not form.is_valid()):
-                context = {
-                    "title": title,
-                    "button": button,
-                    "form": form,
-                    "action": self.action,
-                    "total": total,
-                    "sample": selected[:24],
-                    "ids": request.POST.getlist("ids"),
-                    "everything": "everything" in request.POST,
-                    "query": query,
-                    "back": back,
-                }
-                return render(request, "assets/bulk_action.html", context)
-        # Fixed now: the action itself may change what the filters match.
-        ids = list(selected.values_list("pk", flat=True))
-        getattr(self, f"do_{self.action}")(ids, form)
-        return HttpResponseRedirect(back)
-
-    def _selection(self, query):
-        if "everything" in self.request.POST:
-            view = AssetListView()
-            view.setup(self.request)
-            view.request.GET = QueryDict(query)
-            return view.get_queryset()
-        ids = [i for i in self.request.POST.getlist("ids") if i.isascii() and i.isdigit()]
-        return Asset.objects.filter(pk__in=[int(i) for i in ids if len(i) < 19])
 
     def _decide(self, ids, status, comment=""):
         changed, skipped = assets.set_status(ids, status, self.request.user, comment)

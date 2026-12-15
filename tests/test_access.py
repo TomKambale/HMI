@@ -10,9 +10,17 @@ from apps.assets.models import Asset, AssetVariant, IconConcept, ImportJob
 from apps.core.views import RecordListView
 from apps.licensing.models import AssetSource
 from apps.references.models import OEMReference
+from apps.requirements.models import RequirementImport
 from apps.taxonomy.models import Category, Tag, TermSynonym, VehicleType
 from services.roles import ROLE_PERMISSIONS
-from tests.factories import PASSWORD, AssetFactory, LicenceFactory, UserFactory, VariantFactory
+from tests.factories import (
+    PASSWORD,
+    AssetFactory,
+    LicenceFactory,
+    RequirementFactory,
+    UserFactory,
+    VariantFactory,
+)
 
 PUBLIC = {"accounts:login"}
 
@@ -53,6 +61,12 @@ def pk_for(db, admin):
         "importjob": (job := ImportJob.objects.create(created_by=admin)).pk,
         "importitem": job.pk,
         "reference": OEMReference.objects.first().pk,
+        "project": (requirement := RequirementFactory()).project_id,
+        "history": requirement.project_id,
+        "requirement": requirement.pk,
+        "import": RequirementImport.objects.create(
+            project=requirement.project, file_name="a.txt", file_format="txt", table=[[1, ["ABS"]]]
+        ).pk,
     }
 
 
@@ -71,6 +85,8 @@ VIEWER_PAGES = [
     "licensing:licence_list",
     "licensing:licence_detail",
     "licensing:source_list",
+    "licensing:licence_export",
+    "licensing:source_export",
     "assets:asset_list",
     "assets:asset_detail",
     "assets:asset_export",
@@ -81,15 +97,30 @@ VIEWER_PAGES = [
     "assets:importjob_list",
     "assets:importitem_list",
     "references:reference_list",
+    "projects:project_list",
+    "projects:project_detail",
+    "projects:project_export",
+    "projects:history_list",
+    "requirements:requirement_list",
+    "requirements:requirement_export",
+    "requirements:import_list",
+    "requirements:import_detail",
+    "requirements:template_xlsx",
+    "requirements:template_csv",
 ]
 EDITOR_PAGES = [
     *(f"licensing:{s}_{a}" for s in ("licence", "source") for a in ("create", "update")),
+    *(f"licensing:{s}_{a}" for s in ("licence", "source") for a in ("import", "template")),
     *(f"assets:{s}_{a}" for s in ("concept", "variant") for a in ("create", "update")),
     *(f"assets:{s}_{a}" for s in ("concept", "asset") for a in ("import", "template")),
     "assets:asset_update",
     "assets:upload",
     "references:reference_create",
     "references:reference_update",
+    *(f"projects:project_{a}" for a in ("create", "update", "import", "template")),
+    "requirements:requirement_create",
+    "requirements:requirement_update",
+    "requirements:upload",
 ]
 ADMIN_PAGES = [
     *TAXONOMY_WRITE,
@@ -100,6 +131,9 @@ ADMIN_PAGES = [
     "assets:variant_delete",
     "assets:importjob_delete",
     "references:reference_delete",
+    "projects:project_delete",
+    "requirements:requirement_delete",
+    "requirements:import_delete",
     "accounts:user_list",
     "accounts:user_create",
     "accounts:user_update",
@@ -109,10 +143,25 @@ ADMIN_PAGES = [
 ]
 
 
+IN_A_PROJECT = {
+    "projects:history_list",
+    "requirements:requirement_list",
+    "requirements:requirement_create",
+    "requirements:requirement_export",
+    "requirements:import_list",
+    "requirements:upload",
+}
+
+
 def status(client, name, pk_for):
     stem, _, action = name.split(":")[1].partition("_")
-    needs_pk = action in {"update", "delete", "detail", "password"} or stem == "importitem"
-    return client.get(reverse(name, args=[pk_for[stem]] if needs_pk else [])).status_code
+    if name in IN_A_PROJECT:
+        args = [pk_for["project"]]
+    elif action in {"update", "delete", "detail", "password"} or stem == "importitem":
+        args = [pk_for[stem]]
+    else:
+        args = []
+    return client.get(reverse(name, args=args)).status_code
 
 
 @pytest.mark.parametrize(
@@ -144,6 +193,9 @@ def test_every_page_with_a_role_is_in_the_matrix():
         "assets:asset_original",
         "assets:import_files",
         "assets:import_work",
+        "requirements:requirement_bulk",  # covered in test_requirements, with the next two
+        "requirements:import_save",
+        "requirements:import_discard",
         "licensing:licence_verify",
         "licensing:licence_unverify",
     }

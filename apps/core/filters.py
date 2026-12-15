@@ -93,5 +93,6 @@ class AuditFilter(RecordFilter):
         used = AuditLog.objects.order_by().values("content_type").distinct()
         self.fields["record_type"].queryset = ContentType.objects.filter(pk__in=used)
         self.fields["record_type"].label_from_instance = lambda kind: kind.name.capitalize()
-        names = AuditLog.objects.order_by("actor_name").values_list("actor_name", flat=True)
-        self.fields["actor_name"].choices = [("", "All"), *((n, n) for n in names.distinct())]
+        if "actor_name" in self.fields:
+            names = AuditLog.objects.order_by("actor_name").values_list("actor_name", flat=True)
+            self.fields["actor_name"].choices = [("", "All"), *((n, n) for n in names.distinct())]

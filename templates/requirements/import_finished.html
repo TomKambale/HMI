@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ upload }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ project.get_absolute_url }}">{{ project }}</a></li><li class="breadcrumb-item"><a href="{{ list_url }}">Uploads</a></li><li class="breadcrumb-item active text-break" aria-current="page">{{ upload }}</li></ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><h1 class="h3 mb-1 text-break">{{ upload }}</h1><p class="text-body-secondary mb-0">{{ upload.created_at|date:"j M Y, H:i" }}{% if upload.created_by %} by {{ upload.created_by }}{% endif %}</p></div>
+  <a class="btn btn-primary" href="{% url 'requirements:requirement_list' project.pk %}">See the requirements</a>
+</div>
+<p class="d-flex flex-wrap gap-2"><span class="badge fs-6 text-bg-success">Added: {{ upload.added }}</span><span class="badge fs-6 text-bg-primary">Updated: {{ upload.updated }}</span><span class="badge fs-6 text-bg-secondary">Left as they were: {{ upload.unchanged }}</span><span class="badge fs-6 {% if upload.rejected %}text-bg-danger{% else %}text-bg-secondary{% endif %}">Left out: {{ upload.rejected }}</span></p>
+{% if upload.problems %}
+<h2 class="h5">Rows that were left out</h2>
+<div class="table-responsive"><table class="table"><thead><tr><th scope="col">Row</th><th scope="col">Requirement</th><th scope="col">Why</th></tr></thead><tbody>{% for number, name, reasons in upload.problems %}<tr><td>{{ number }}</td><td>{{ name|default:"(empty)" }}</td><td>{% for reason in reasons %}<div>{{ reason }}</div>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+<details><summary>The list as it was uploaded</summary>
+<div class="table-responsive mt-2"><table class="table table-sm small"><tbody>{% for number, values in upload.table %}<tr><th scope="row">{{ number }}</th>{% for value in values %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+</details>
+{% endblock %}

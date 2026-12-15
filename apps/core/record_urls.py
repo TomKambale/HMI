@@ -26,10 +26,13 @@ def record_paths(views, prefix, stem, class_prefix):
             name=f"{stem}_delete",
         ),
     ]
-    if list_view.import_spec is None:
-        return paths
-    bulk = bulk_views(list_view)
-    return paths + [
+    return paths + (bulk_paths(list_view, prefix) if list_view.import_spec else [])
+
+
+def bulk_paths(list_view, prefix):
+    """Excel upload, template and export URLs for a list view with an import spec."""
+    bulk, stem = bulk_views(list_view), list_view.url_stem
+    return [
         path(f"{prefix}/import/", bulk["import"].as_view(), name=f"{stem}_import"),
         path(
             f"{prefix}/import/confirm/",

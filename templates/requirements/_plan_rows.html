@@ -1,0 +1,16 @@
+<div class="table-responsive">
+<table class="table align-middle">
+  <thead><tr><th scope="col">Row</th><th scope="col">ID</th><th scope="col">Required icon</th><th scope="col">Category</th><th scope="col">Vehicle type</th><th scope="col">Result</th><th scope="col">Details</th></tr></thead>
+  <tbody>
+  {% for row in rows %}{% with item=row.requirement %}
+    <tr>
+      <td>{{ row.number }}</td><td class="text-nowrap">{{ item.identifier }}</td><td>{{ item.name|default:"(empty)" }}</td>
+      <td>{% if item.category %}{{ item.category }}{% else %}<span class="text-body-secondary">{{ item.category_as_written }}</span>{% endif %}</td>
+      <td>{% if item.vehicle_type %}{{ item.vehicle_type }}{% else %}<span class="text-body-secondary">{{ item.vehicle_type_as_written }}</span>{% endif %}</td>
+      <td><span class="badge {% include "components/outcome_class.html" with outcome=row.outcome %}">{{ row.outcome.label }}</span></td>
+      <td class="small">{% for error in row.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}{% for warning in row.warnings %}<div><i class="bi bi-exclamation-triangle text-warning" aria-hidden="true"></i> {{ warning }}</div>{% endfor %}{% if row.outcome == "updated" %}{% for field, values in row.changes.items %}<div><strong>{{ field }}:</strong> <del class="text-body-secondary">{{ values.0|default_if_none:"(empty)"|linebreaksbr }}</del> → {{ values.1|linebreaksbr }}</div>{% endfor %}{% endif %}</td>
+    </tr>
+  {% endwith %}{% endfor %}
+  </tbody>
+</table>
+</div>

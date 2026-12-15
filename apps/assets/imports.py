@@ -111,7 +111,8 @@ CONCEPTS = ImportSpec(
 )
 
 
-def _find_asset(text):
+def _find_asset(cells):
+    text = cells.get("id", "")
     is_number = text.isascii() and text.isdigit() and len(text) < 19
     return Asset.objects.filter(pk=int(text)).first() if is_number else None
 

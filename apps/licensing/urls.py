@@ -1,5 +1,7 @@
 from django.urls import path
 
+from apps.core.record_urls import bulk_paths
+
 from . import views
 
 app_name = "licensing"
@@ -22,4 +24,6 @@ urlpatterns = [
     path("sources/new/", views.SourceCreateView.as_view(), name="source_create"),
     path("sources/<int:pk>/", views.SourceUpdateView.as_view(), name="source_update"),
     path("sources/<int:pk>/delete/", views.SourceDeleteView.as_view(), name="source_delete"),
+    *bulk_paths(views.LicenceListView, "licences"),
+    *bulk_paths(views.SourceListView, "sources"),
 ]

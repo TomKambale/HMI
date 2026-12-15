@@ -14,10 +14,7 @@
   </div>
   {% if can_change %}
   <div class="bulk-bar border rounded bg-body-tertiary p-2 mb-3 d-flex flex-wrap align-items-center gap-2">
-    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="select-page" data-select-page><label class="form-check-label" for="select-page">This page</label></div>
-    {% if is_paginated %}<div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="select-all" name="everything" data-select-everything><label class="form-check-label" for="select-all">All {{ paginator.count }}</label></div>{% endif %}
-    <span class="small text-body-secondary" data-select-count aria-live="polite"></span>
-    <span class="vr"></span>
+    {% include "components/select_controls.html" %}
     {% if perms.assets.review_asset %}
       <button class="btn btn-sm btn-success" name="action" value="approved">Approve</button>
       <button class="btn btn-sm btn-outline-danger" name="action" value="rejected">Reject</button>

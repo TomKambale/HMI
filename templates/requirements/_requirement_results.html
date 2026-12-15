@@ -1,0 +1,38 @@
+{% if object_list %}
+<form method="post" action="{% url 'requirements:requirement_bulk' project.pk %}" data-select>
+  {% csrf_token %}<input type="hidden" name="query" value="{{ selection_query }}">
+  <div class="d-flex justify-content-between align-items-center mb-1">
+    <span class="small text-body-secondary">{{ paginator.count }} requirement{{ paginator.count|pluralize }}{% if query or filtering %} found{% endif %}</span>
+    <a class="btn btn-sm btn-link" href="{{ export_url }}{% querystring page=None %}"><i class="bi bi-download" aria-hidden="true"></i> Export to Excel</a>
+  </div>
+  {% if can_change %}
+  <div class="bulk-bar border rounded bg-body-tertiary p-2 mb-2 d-flex flex-wrap align-items-center gap-2">
+    {% include "components/select_controls.html" %}
+    <button class="btn btn-sm btn-outline-primary" name="action" value="edit">Edit</button>
+    <button class="btn btn-sm btn-outline-success" name="action" value="checked">Mark as checked</button>
+    {% if can_delete %}<button class="btn btn-sm btn-outline-danger" name="action" value="delete">Delete</button>{% endif %}
+  </div>
+  {% endif %}
+  <div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr>{% if can_change %}<th scope="col"><span class="visually-hidden">Select</span></th>{% endif %}<th scope="col">ID</th><th scope="col">Required icon</th><th scope="col">Category</th><th scope="col">Vehicle type</th><th scope="col">Notes</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+    {% for item in object_list %}
+      <tr>
+        {% if can_change %}<td><input class="form-check-input" type="checkbox" name="ids" value="{{ item.pk }}" aria-label="Select {{ item }}"></td>{% endif %}
+        <td class="text-nowrap">{{ item.identifier }}</td>
+        <td>{{ item.name }}{% if item.description %}<div class="small text-body-secondary">{{ item.description|truncatechars:160 }}</div>{% endif %}{% if item.needs_attention %}{% for message in item.issue_messages %}<div class="small"><i class="bi bi-exclamation-triangle text-warning" aria-hidden="true"></i> {{ message }}</div>{% endfor %}{% endif %}</td>
+        <td>{% if item.category %}{{ item.category }}{% else %}<span class="text-body-secondary">{{ item.category_as_written }}</span>{% endif %}</td>
+        <td>{% if item.vehicle_type %}{{ item.vehicle_type }}{% elif item.vehicle_type_as_written %}<span class="text-body-secondary">{{ item.vehicle_type_as_written }}</span>{% elif project.vehicle_type %}<span class="text-body-secondary">{{ project.vehicle_type }}</span>{% endif %}</td>
+        <td class="small">{{ item.notes|truncatechars:120 }}</td>
+        <td>{% url "requirements:requirement_update" item.pk as edit_url %}{% url "requirements:requirement_delete" item.pk as delete_url %}{% include "components/row_actions.html" with name=item %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</form>
+{% include "components/pagination.html" %}
+{% else %}
+  <div class="text-center text-body-secondary border rounded p-5">{% if query or filtering %}Nothing matches.{% else %}No requirements yet.{% if can_add %} <a href="{% url 'requirements:upload' project.pk %}">Upload a list</a> or <a href="{% url 'requirements:requirement_create' project.pk %}">add one</a>.{% endif %}{% endif %}</div>
+{% endif %}

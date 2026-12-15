@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Upload a requirement list{% endblock %}
+{% block content %}
+<div class="form-narrow">
+  <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ project.get_absolute_url }}">{{ project }}</a></li><li class="breadcrumb-item"><a href="{{ list_url }}">Uploads</a></li><li class="breadcrumb-item active" aria-current="page">New</li></ol></nav>
+  <h1 class="h3">Upload a requirement list</h1>
+  <p>Only the icon names are needed. You can check the columns and every row before anything is saved. Blank templates: <a href="{% url 'requirements:template_xlsx' %}">Excel</a>, <a href="{% url 'requirements:template_csv' %}">CSV</a>.</p>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% include "components/form_fields.html" %}
+    <button class="btn btn-primary" data-busy="Reading the list…">Continue</button>
+    <a class="btn btn-outline-secondary" href="{{ project.get_absolute_url }}">Cancel</a>
+  </form>
+  <h2 class="h5 mt-4">Columns</h2>
+  <p class="small text-body-secondary">Other headings work too. You choose what each column means on the next page.</p>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th scope="col">Heading</th><th scope="col">What to enter</th><th scope="col">Example</th></tr></thead>
+    <tbody>{% for field in fields %}<tr><th scope="row" class="text-nowrap">{{ field.heading }}{% if field.required %} <span class="badge text-bg-primary">Required</span>{% endif %}</th><td>{{ field.help }}</td><td>{{ field.example }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -4,6 +4,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h3 mb-0">Dashboard</h1>
   <div class="d-flex flex-wrap gap-2">
+    {% if perms.projects.add_project %}<a class="btn btn-primary" href="{% url 'projects:project_create' %}">New project</a>{% endif %}
     {% if perms.assets.add_asset %}<a class="btn btn-primary" href="{% url 'assets:upload' %}">Upload icons</a>{% endif %}
     {% if perms.assets.view_asset %}<a class="btn btn-outline-primary" href="{% url 'assets:asset_list' %}">Browse the library</a>{% endif %}
     {% if perms.assets.view_importjob %}<a class="btn btn-outline-primary" href="{% url 'assets:importjob_list' %}">Review imports</a>{% endif %}
@@ -16,6 +17,13 @@
   {% for stat in stats %}<div class="col-6 col-md-4 col-xl-2">{% include "components/stat_card.html" %}</div>{% endfor %}
 </div>
 {% for job in unfinished_imports %}<div class="alert alert-warning">An upload isn't finished: <a href="{{ job.get_absolute_url }}">{{ job }}</a>.</div>{% endfor %}
+{% for upload in unsaved_lists %}<div class="alert alert-warning">A requirement list for {{ upload.project }} isn't saved yet: <a href="{{ upload.get_absolute_url }}">{{ upload }}</a>.</div>{% endfor %}
+{% if recent_projects %}
+<section class="mb-4">
+  <h2 class="h5">Recent projects</h2>
+  <ul class="list-group">{% for project in recent_projects %}<li class="list-group-item d-flex justify-content-between gap-3"><a href="{{ project.get_absolute_url }}">{{ project }}</a><span class="text-body-secondary small text-nowrap">{{ project.requirement_count }} requirement{{ project.requirement_count|pluralize }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
 {% if asset_stats %}
 <section class="mb-4">
   <div class="d-flex flex-wrap gap-2 mb-2">{% for label, total, filter in asset_stats %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'assets:asset_list' %}?{{ filter }}">{{ label }} <span class="badge text-bg-secondary">{{ total }}</span></a>{% endfor %}</div>

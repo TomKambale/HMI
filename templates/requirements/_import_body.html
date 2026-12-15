@@ -1,0 +1,29 @@
+<form method="post" action="{{ upload.get_absolute_url }}" hx-post="{{ upload.get_absolute_url }}" hx-trigger="submit, change" hx-target="#import-body" hx-sync="this:replace" class="border rounded bg-body-tertiary p-3 mb-3" novalidate>
+  {% csrf_token %}
+  <h2 class="h5">What the columns hold</h2>
+  <div class="row g-3">
+    <div class="col-12 col-md-6 col-xl-4"><label class="form-label small mb-1" for="{{ form.heading_row.id_for_label }}">{{ form.heading_row.label }}</label>{{ form.heading_row }}{% for error in form.heading_row.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+    {% for field in column_fields %}
+      <div class="col-12 col-md-6 col-xl-4"><label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}{% if field.name == "column_name" %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small" id="{{ field.auto_id }}_error">{{ error }}</div>{% endfor %}</div>
+    {% endfor %}
+  </div>
+  <div class="form-check mt-3">{{ form.update_existing }} <label class="form-check-label" for="{{ form.update_existing.id_for_label }}">{{ form.update_existing.label }}</label><div class="form-text" id="{{ form.update_existing.auto_id }}_helptext">{{ form.update_existing.help_text }}</div></div>
+  <button class="btn btn-sm btn-outline-secondary mt-2">Update the preview</button>
+  <span class="htmx-indicator spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Working</span></span>
+</form>
+{% if plan %}
+  <p class="d-flex flex-wrap gap-2">{% for outcome, total in plan.summary %}<span class="badge fs-6 {% include "components/outcome_class.html" %}">{{ outcome.label }}: {{ total }}</span>{% endfor %}</p>
+  {% if plan.problems %}<div class="alert alert-warning">Rows with problems will be left out. You can fix the list and upload it again later; what is already saved won't be duplicated.</div>{% endif %}
+{% else %}
+  <div class="alert alert-info">{% if form.errors %}Sort out the columns above to see the preview.{% else %}Choose the column that holds the icon names to see the preview.{% endif %}</div>
+{% endif %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% if plan.to_save %}<form method="post" action="{% url 'requirements:import_save' upload.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ upload.revision }}"><button class="btn btn-primary" data-busy="Saving…">Save {{ plan.to_save|length }} requirement{{ plan.to_save|length|pluralize }}</button></form>{% endif %}
+  <form method="post" action="{% url 'requirements:import_discard' upload.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary">Discard this upload</button></form>
+</div>
+{% if plan %}
+  {% if not plan.to_save %}<p class="fw-semibold">There is nothing to save.</p>{% endif %}
+  {% if plan.problems %}<h2 class="h5">Problems</h2>{% include "requirements/_plan_rows.html" with rows=plan.problems %}<h2 class="h5">All rows</h2>{% endif %}
+  {% include "requirements/_plan_rows.html" with rows=shown %}
+  {% if hidden %}<p class="text-body-secondary">And {{ hidden }} more rows, which are counted above.</p>{% endif %}
+{% endif %}

@@ -14,6 +14,7 @@ from apps.core.views import (
 )
 from services import licensing
 
+from . import imports
 from .filters import LicenceFilter, SourceFilter
 from .forms import AssetSourceForm, LicenceForm
 from .models import AssetSource, Licence
@@ -30,6 +31,7 @@ class LicenceListView(LicenceMixin, RecordListView):
     intro = "Record terms exactly as the licence states them. Leave anything unclear as Unknown."
     search_fields = ("name", "version", "notes")
     filter_class = LicenceFilter
+    import_spec = imports.LICENCES
 
 
 class LicenceDetailView(LicenceMixin, RecordMixin, DetailView):
@@ -101,6 +103,7 @@ class SourceListView(SourceMixin, RecordListView):
     intro = "Where icons come from. A public web page isn't permission to reuse its artwork."
     search_fields = ("name", "author", "url", "notes")
     filter_class = SourceFilter
+    import_spec = imports.SOURCES
 
 
 class SourceCreateView(SourceMixin, RecordCreateView):

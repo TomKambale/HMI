@@ -19,9 +19,19 @@ class SpreadsheetError(Exception):
 
 
 def read_rows(file, max_rows):
-    """Return (headings, [(row number, [text, ...]), ...]) from the first sheet.
+    """Return (headings, rows) from the first sheet. The first row with content is the headings."""
+    (_, headings), *rows = read_table(file, max_rows)
+    return headings, [(number, pad(values, len(headings))) for number, values in rows]
 
-    The first row with any content is the heading row. Empty rows are skipped.
+
+def pad(values, length):
+    return values + [""] * (length - len(values))
+
+
+def read_table(file, max_rows):
+    """Return [(row number, [text, ...]), ...] from the first sheet, headings included.
+
+    Empty rows are skipped. `max_rows` doesn't count the first row.
     """
     _check_container(file)
     try:
@@ -59,7 +69,7 @@ def _check_container(file):
 def _read_sheet(workbook, max_rows):
     if not workbook.worksheets:
         raise SpreadsheetError("The workbook has no sheets.")
-    headings, rows = None, []
+    rows = []
     sheet = workbook.worksheets[0]
     sheet.reset_dimensions()  # the size recorded in the file can be wrong
     for number, cells in enumerate(sheet.iter_rows(), start=1):
@@ -70,17 +80,14 @@ def _read_sheet(workbook, max_rows):
             continue
         if len(values) > MAX_COLUMNS:
             raise SpreadsheetError(f"Row {number} has more than {MAX_COLUMNS} columns.")
-        if headings is None:
-            headings = values
-            continue
-        if len(rows) == max_rows:
+        if len(rows) == max_rows + 1:
             raise SpreadsheetError(
                 f"The sheet has more than {max_rows:,} rows. Split it into smaller files."
             )
-        rows.append((number, values + [""] * (len(headings) - len(values))))
-    if headings is None:
+        rows.append((number, values))
+    if not rows:
         raise SpreadsheetError("The first sheet is empty.")
-    return headings, rows
+    return rows
 
 
 def _text(cell, number):
@@ -96,12 +103,25 @@ def _text(cell, number):
     return str(value).strip()
 
 
-def build_workbook(title, headings, rows, notes=()):
-    """Return .xlsx bytes: the data on the first sheet, optional notes on a second."""
+def build_workbook(title, headings, rows):
+    """Return .xlsx bytes."""
     workbook = Workbook()
     _fill(workbook.active, title, headings, rows)
-    if notes:
-        _fill(workbook.create_sheet(), "How to fill this in", ["Column", "What to enter"], notes)
+    return _save(workbook)
+
+
+def build_template(title, headings, notes):
+    """An empty sheet to fill in, and a second one explaining each column."""
+    workbook = Workbook()
+    _fill(workbook.active, title, headings, [])
+    for column in range(1, len(headings) + 1):
+        # Text cells, or Excel turns a version like 4.0 into 4 and an ID like 001 into 1.
+        workbook.active.column_dimensions[get_column_letter(column)].number_format = "@"
+    _fill(workbook.create_sheet(), "How to fill this in", ["Column", "What to enter"], notes)
+    return _save(workbook)
+
+
+def _save(workbook):
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
